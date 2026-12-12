@@ -1,6 +1,6 @@
 # Decisions
 
-Status: **Accepted** (founder approved) · **Pending mentor review** (built as a default, not validated) · **Superseded**
+Status: **Accepted** (founder approved) · **Pending mentor review** (built as a default, not validated) · **Pending founder confirmation** · **Superseded**
 
 ## Product
 
@@ -22,6 +22,13 @@ Status: **Accepted** (founder approved) · **Pending mentor review** (built as a
 | C5 | 2026-12-10 | Update estimates with a Gamma-Poisson (Bayesian) method, per business and channel. | Works with small samples and gives honest ranges. | Pending mentor review |
 | C6 | 2026-12-10 | Learn only from completed experiments with a final result, known paying customers, known exposure above zero and reliable attribution. | Unreliable results would corrupt later estimates. | Pending mentor review |
 | C7 | 2026-12-10 | Updated estimates are suggestions the owner accepts or edits. | The owner keeps control. | Accepted |
+| C8 | 2026-12-12 | The budget is compared with marketing spend only. Extra costs still count in net contribution and losses. | The setting is called a marketing budget. | Pending mentor review |
+| C9 | 2026-12-12 | The loss limit is compared with the worst loss across zero customers and the low, base and high cases. | The low case alone rests on a guess, so a limit based on it could be broken. | Pending mentor review |
+| C10 | 2026-12-12 | Suggested low, base and high are percentiles of likely customer *counts*, not of the average rate as first planned. | Percentiles of the rate leave out ordinary luck, so the range would look too certain. | Pending mentor review |
+| C11 | 2026-12-12 | The owner's estimate counts for at most two planned campaigns, and less when the range is wide. A zero estimate is treated as 0.5. | Keeps guesses from drowning out results, and lets evidence move a zero. | Pending mentor review |
+| C12 | 2026-12-12 | Extra costs are charged once. Ongoing travel belongs in direct cost. | Otherwise long projections would leave out repeated costs. Phase 2 forms must explain this. | Pending mentor review |
+| C13 | 2026-12-12 | Payback uses the full test cost per customer, including extra costs. CAC uses marketing spend only, as the PRD defines it. | Payback should not ignore real costs. | Pending mentor review |
+| C14 | 2026-12-12 | A third outcome, `incomplete`, is returned when inputs are missing or invalid. | Saying "no test" when we lack information would be false advice. | Pending founder confirmation |
 
 ## Technical
 
@@ -33,6 +40,7 @@ Status: **Accepted** (founder approved) · **Pending mentor review** (built as a
 | T4 | 2026-12-12 | Practice chatbot archived on the local branch `archive/practice-chatbot` and removed from `main`. | The files had never been committed, so deletion would have been permanent. | Accepted |
 | T5 | 2026-12-12 | Removed `groq-sdk`. | Nothing imported it. Re-add only if Groq is approved. | Accepted |
 | T6 | 2026-12-12 | `@types/node` moved from 20 to 24. | Vitest 5 requires 22 or newer. 24 is the long-term support line. | Accepted |
+| T7 | 2026-12-12 | Retention-adjusted ranking is one setting, `rankingHorizonMonths` (default 1). | Can be switched on later without new code. Off until the mentor approves. | Accepted |
 
 ## External services
 
