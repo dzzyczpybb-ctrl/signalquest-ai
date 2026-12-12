@@ -1,0 +1,298 @@
+"use client";
+
+import { useState } from "react";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { ConfirmButton } from "@/components/ui/confirm-button";
+import {
+  Alert,
+  Card,
+  EmptyState,
+  SectionTitle,
+  Stat,
+} from "@/components/ui/display";
+import { TextField } from "@/components/ui/fields";
+import { PageHeader } from "@/components/workspace/page-header";
+import { useWorkspace } from "@/components/workspace/workspace-context";
+import { observedCac } from "@/lib/engine";
+import {
+  UNKNOWN,
+  formatCents,
+  formatDate,
+  formatNumber,
+  plural,
+  todayIso,
+} from "@/lib/format";
+import { ATTRIBUTION_LABEL, EXPOSURE_LABEL } from "@/lib/labels";
+import { MEASUREMENT_DAYS, daysRun, retentionOf } from "@/lib/workspace/selectors";
+import type { Experiment } from "@/lib/workspace/types";
+import { Projections, ShortTermDetails } from "./evaluation-details";
+import {
+  COMPARISON_TEXT,
+  StatusBadge,
+  experimentTitle,
+  netOutcome,
+} from "./experiment-bits";
+import { RangeBar, RangeLegend } from "./range-bar";
+
+function CancelButton({ experiment }: { experiment: Experiment }) {
+  const { dispatch } = useWorkspace();
+  return (
+    <ConfirmButton
+      variant="secondary"
+      title="Cancel this test?"
+      message="It will stay in your history, but you can't restart it and we won't learn from it."
+      confirmLabel="Cancel test"
+      confirmVariant="danger"
+      onConfirm={() =>
+        dispatch({
+          type: "cancelExperiment",
+          id: experiment.id,
+          date: todayIso(),
+        })
+      }
+    >
+      Cancel test
+    </ConfirmButton>
+  );
+}
+
+function StartCard({ experiment }: { experiment: Experiment }) {
+  const { dispatch } = useWorkspace();
+  const today = todayIso();
+  const [date, setDate] = useState(today);
+  const error = !date
+    ? "Choose a date."
+    : date > today
+      ? "Choose today or an earlier date."
+      : undefined;
+
+  return (
+    <Card labelledBy="start-title">
+      <SectionTitle id="start-title">Ready to start?</SectionTitle>
+      <p className="mt-1 max-w-prose text-muted">
+        You run the test yourself. We&apos;ll measure it for {MEASUREMENT_DAYS}{" "}
+        days from the start date.
+      </p>
+      <div className="mt-4 max-w-xs">
+        <TextField
+          label="Start date"
+          type="date"
+          value={date}
+          max={today}
+          error={error}
+          onChange={(event) => setDate(event.target.value)}
+        />
+      </div>
+      <div className="mt-4 flex flex-wrap gap-3">
+        <Button
+          disabled={Boolean(error)}
+          onClick={() =>
+            dispatch({ type: "startExperiment", id: experiment.id, date })
+          }
+        >
+          Start test
+        </Button>
+        <CancelButton experiment={experiment} />
+      </div>
+    </Card>
+  );
+}
+
+function RunningCard({ experiment }: { experiment: Experiment }) {
+  const { basePath } = useWorkspace();
+  const day = Math.max(daysRun(experiment.startDate, todayIso()) ?? 1, 1);
+  return (
+    <Card labelledBy="running-title">
+      <SectionTitle id="running-title">
+        {day > MEASUREMENT_DAYS
+          ? `The ${MEASUREMENT_DAYS} days are up`
+          : `Day ${day} of ${MEASUREMENT_DAYS}`}
+      </SectionTitle>
+      <p className="mt-1 max-w-prose text-muted">
+        {experiment.shifts.length === 0
+          ? "You haven't logged any shifts yet."
+          : `You've logged ${plural(experiment.shifts.length, "shift")}.`}{" "}
+        {day > MEASUREMENT_DAYS
+          ? "Add your final results to finish."
+          : "Log each shift, then add your final results when the test ends."}
+      </p>
+      <div className="mt-4 flex flex-wrap gap-3">
+        <ButtonLink href={`${basePath}/experiments/${experiment.id}/log`}>
+          Log results
+        </ButtonLink>
+        <CancelButton experiment={experiment} />
+      </div>
+    </Card>
+  );
+}
+
+function OutcomeCard({ experiment }: { experiment: Experiment }) {
+  const { result, forecast, channel } = experiment;
+  if (!result) return null;
+  const { actual, comparison } = netOutcome(experiment);
+  const { low, base, high } = forecast.evaluation.scenarios;
+
+  return (
+    <Card labelledBy="outcome-title">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SectionTitle id="outcome-title">Forecast and actual result</SectionTitle>
+        <RangeLegend />
+      </div>
+      <div className="mt-5 grid gap-6 lg:grid-cols-2">
+        <RangeBar
+          label="Net after costs"
+          money
+          low={low.netCents}
+          base={base.netCents}
+          high={high.netCents}
+          actual={actual}
+        />
+        <RangeBar
+          label="New customers"
+          low={low.customers}
+          base={base.customers}
+          high={high.customers}
+          actual={result.payingCustomers}
+        />
+      </div>
+      <p className="mt-4 font-medium">
+        {comparison
+          ? `${COMPARISON_TEXT[comparison]}.`
+          : "Some amounts are unknown, so we can't work out the actual net."}
+      </p>
+
+      <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-line pt-6 lg:grid-cols-4">
+        <Stat label="Revenue" value={formatCents(result.revenueCents)} />
+        <Stat label="Direct costs" value={formatCents(result.directCostsCents)} />
+        <Stat
+          label="Marketing spend"
+          value={formatCents(result.marketingSpendCents)}
+          note={`Planned ${formatCents(forecast.marketingSpendCents)}`}
+        />
+        <Stat
+          label="Extra costs"
+          value={formatCents(result.extraCostsCents)}
+          note={`Planned ${formatCents(forecast.extraCostsCents)}`}
+        />
+        <Stat label="Enquiries" value={formatNumber(result.leads)} />
+        {channel !== "digital_ad" && (
+          <Stat
+            label={EXPOSURE_LABEL[channel]}
+            value={formatNumber(result.exposure)}
+            note={`Planned ${formatNumber(forecast.plannedExposure)}`}
+          />
+        )}
+        <Stat
+          label="Marketing per customer"
+          value={
+            result.payingCustomers === 0
+              ? "No customers"
+              : formatCents(observedCac(result))
+          }
+        />
+      </dl>
+      <p className="mt-4 text-muted">
+        How customers were matched to this test:{" "}
+        {result.attribution
+          ? ATTRIBUTION_LABEL[result.attribution].toLowerCase()
+          : UNKNOWN.toLowerCase()}
+        .
+      </p>
+      {result.notes && <p className="mt-2 text-muted">Notes: {result.notes}</p>}
+    </Card>
+  );
+}
+
+export function ExperimentView({ id }: { id: string }) {
+  const { state, basePath } = useWorkspace();
+  const experiment = state.experiments.find((item) => item.id === id);
+
+  if (!experiment)
+    return (
+      <>
+        <PageHeader title="Experiment plan" />
+        <EmptyState
+          title="We can't find that test"
+          action={
+            <ButtonLink href={`${basePath}/history`}>View all results</ButtonLink>
+          }
+        >
+          It may have been removed when the demo was reset.
+        </EmptyState>
+      </>
+    );
+
+  const { status, forecast, startDate, endDate, promoCode, channel } = experiment;
+  const days = daysRun(startDate, endDate);
+
+  return (
+    <>
+      <PageHeader title={experimentTitle(experiment)} />
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-center gap-3">
+          <StatusBadge status={status} />
+          <p className="text-muted">
+            {startDate === null
+              ? "Not started"
+              : endDate === null
+                ? `Started ${formatDate(startDate)}`
+                : `${formatDate(startDate)} to ${formatDate(endDate)}, ${plural(days!, "day")}`}
+          </p>
+        </div>
+
+        {status === "planned" && <StartCard experiment={experiment} />}
+        {status === "running" && <RunningCard experiment={experiment} />}
+        {status === "completed" && (
+          <>
+            {days !== null && days < MEASUREMENT_DAYS && (
+              <Alert tone="warning">
+                This ran for less than {MEASUREMENT_DAYS} days, so it may have
+                missed customers who signed up later.
+              </Alert>
+            )}
+            <OutcomeCard experiment={experiment} />
+          </>
+        )}
+        {status === "cancelled" && (
+          <Alert>
+            You cancelled this test, so it isn&apos;t used in any estimates.
+          </Alert>
+        )}
+
+        <Card labelledBy="measure-title">
+          <SectionTitle id="measure-title">How to measure it</SectionTitle>
+          <p className="mt-1 max-w-prose text-muted">
+            Ask every new customer for this code, or ask how they heard about
+            you. If you can&apos;t tell which customers came from this test, we
+            won&apos;t learn from it.
+          </p>
+          <p className="mt-3">
+            Promo code{" "}
+            <strong className="rounded-button bg-signal-soft px-3 py-1 text-section tracking-wide text-signal">
+              {promoCode}
+            </strong>
+          </p>
+        </Card>
+
+        <Card labelledBy="forecast-title">
+          <SectionTitle id="forecast-title">Saved forecast</SectionTitle>
+          <p className="mt-1 max-w-prose text-muted">
+            Locked when you saved the plan, so you can compare it fairly later.{" "}
+            {formatCents(forecast.marketingSpendCents)} marketing and{" "}
+            {formatCents(forecast.extraCostsCents)} extra costs
+            {channel !== "digital_ad" &&
+              `, reaching ${formatNumber(forecast.plannedExposure)}`}
+            .
+          </p>
+          <div className="mt-4 grid gap-6 lg:grid-cols-2">
+            <ShortTermDetails evaluation={forecast.evaluation} />
+            <Projections
+              evaluation={forecast.evaluation}
+              retentionMonths={retentionOf(forecast.economics)}
+            />
+          </div>
+        </Card>
+      </div>
+    </>
+  );
+}

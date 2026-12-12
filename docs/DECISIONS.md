@@ -29,6 +29,8 @@ Status: **Accepted** (founder approved) · **Pending mentor review** (built as a
 | C12 | 2026-12-12 | Extra costs are charged once. Ongoing travel belongs in direct cost. | Otherwise long projections would leave out repeated costs. Phase 2 forms must explain this. | Pending mentor review |
 | C13 | 2026-12-12 | Payback uses the full test cost per customer, including extra costs. CAC uses marketing spend only, as the PRD defines it. | Payback should not ignore real costs. | Pending mentor review |
 | C14 | 2026-12-12 | A third outcome, `incomplete`, is returned when inputs are missing or invalid. | Saying "no test" when we lack information would be false advice. | Pending founder confirmation |
+| C15 | 2026-12-12 | The estimate helper sets low to half and high to double the likely value. The screen says so. | Gives owners with no history a starting range. It is a rule of thumb, not evidence. | Pending mentor review |
+| C16 | 2026-12-12 | When an owner accepts a suggestion, their original estimate is kept and later learning starts from it. | Otherwise the same results would be counted twice. | Pending mentor review |
 
 ## Technical
 
@@ -41,6 +43,8 @@ Status: **Accepted** (founder approved) · **Pending mentor review** (built as a
 | T5 | 2026-12-12 | Removed `groq-sdk`. | Nothing imported it. Re-add only if Groq is approved. | Accepted |
 | T6 | 2026-12-12 | `@types/node` moved from 20 to 24. | Vitest 5 requires 22 or newer. 24 is the long-term support line. | Accepted |
 | T7 | 2026-12-12 | Retention-adjusted ranking is one setting, `rankingHorizonMonths` (default 1). | Can be switched on later without new code. Off until the mentor approves. | Accepted |
+| T8 | 2026-12-12 | Demo and real accounts share the same screens. Only where data is saved differs. | One set of screens to build and test. | Accepted |
+| T9 | 2026-12-12 | One planned or running test at a time. Finished results cannot be edited. | Overlapping tests make it unclear what caused a sale, and editable results would undermine learning. | Pending founder confirmation |
 
 ## External services
 

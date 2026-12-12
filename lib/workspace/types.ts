@@ -1,0 +1,156 @@
+import { z } from "zod";
+import type {
+  BusinessEconomics,
+  BusinessLimits,
+  Evaluation,
+  RankingResult,
+} from "@/lib/engine";
+
+/**
+ * The data behind every workspace screen. The demo keeps it in the browser;
+ * real accounts will load the same shape from the database.
+ */
+
+const cents = z.number().int().nonnegative().nullable();
+const count = z.number().nonnegative().nullable();
+const isoDate = z.iso.date();
+
+export const channelSchema = z.enum(["referral", "flyer", "digital_ad"]);
+export const attributionSchema = z.enum([
+  "promo_code",
+  "qr",
+  "asked_customer",
+  "estimate",
+  "other",
+]);
+
+const economicsSchema: z.ZodType<BusinessEconomics> = z.object({
+  oneTime: z.object({ revenueCents: cents, directCostCents: cents }).nullable(),
+  recurring: z
+    .object({
+      revenuePerCycleCents: cents,
+      directCostPerCycleCents: cents,
+      cycle: z.enum(["weekly", "biweekly", "monthly", "quarterly"]),
+      expectedRetentionMonths: z.number().min(1).nullable(),
+    })
+    .nullable(),
+  recurringShare: z.number().min(0).max(1).nullable(),
+});
+
+const limitsSchema: z.ZodType<BusinessLimits> = z.object({
+  budgetCents: cents,
+  capacityNewCustomers: count,
+  lossLimitCents: cents,
+});
+
+export const businessSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().max(80),
+  serviceType: z.string().max(80),
+  zip: z.string().max(10),
+  radiusMiles: count,
+  economics: economicsSchema,
+  limits: limitsSchema,
+});
+
+export const neighborhoodSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1).max(80),
+  notes: z.string().max(500),
+  households: count,
+  excluded: z.boolean(),
+});
+
+export const labCandidateSchema = z.object({
+  id: z.string().min(1),
+  channel: channelSchema,
+  neighborhoodId: z.string(),
+  marketingSpendCents: cents,
+  extraCostsCents: cents,
+  customers: z.object({ low: count, base: count, high: count }),
+  /** Households reached or offers made. Digital ads use spend instead. */
+  plannedExposure: count,
+  /**
+   * The owner's own estimate, kept when they accept a suggestion made from past
+   * results. Learning starts from this, so results are never counted twice.
+   */
+  ownEstimate: z
+    .object({ low: z.number(), base: z.number(), high: z.number() })
+    .nullable(),
+});
+
+/** Engine output is saved exactly as produced, so only its presence is checked. */
+const snapshot = <T>() =>
+  z.custom<T>((value) => typeof value === "object" && value !== null);
+
+const comparisonSchema = z.object({
+  createdAt: z.string(),
+  economics: economicsSchema,
+  limits: limitsSchema,
+  candidates: z.array(labCandidateSchema),
+  result: snapshot<RankingResult>(),
+});
+
+export const shiftSchema = z.object({
+  id: z.string().min(1),
+  date: isoDate,
+  exposure: count,
+  spendCents: cents,
+  leads: count,
+  payingCustomers: count,
+  notes: z.string().max(300),
+});
+
+export const resultSchema = z.object({
+  status: z.enum(["draft", "final"]),
+  marketingSpendCents: cents,
+  extraCostsCents: cents,
+  exposure: count,
+  leads: count,
+  payingCustomers: count,
+  revenueCents: cents,
+  directCostsCents: cents,
+  attribution: attributionSchema.nullable(),
+  notes: z.string().max(500),
+});
+
+export const experimentSchema = z.object({
+  id: z.string().min(1),
+  channel: channelSchema,
+  neighborhoodId: z.string(),
+  neighborhoodName: z.string(),
+  status: z.enum(["planned", "running", "completed", "cancelled"]),
+  createdAt: z.string(),
+  startDate: isoDate.nullable(),
+  endDate: isoDate.nullable(),
+  promoCode: z.string(),
+  /** Frozen when the plan is saved. Never edited afterwards. */
+  forecast: z.object({
+    ruleVersion: z.string(),
+    economics: economicsSchema,
+    marketingSpendCents: z.number(),
+    extraCostsCents: z.number(),
+    plannedExposure: count,
+    evaluation: snapshot<Evaluation>(),
+  }),
+  shifts: z.array(shiftSchema),
+  result: resultSchema.nullable(),
+});
+
+export const workspaceSchema = z.object({
+  version: z.literal(1),
+  business: businessSchema,
+  neighborhoods: z.array(neighborhoodSchema),
+  candidates: z.array(labCandidateSchema),
+  comparison: comparisonSchema.nullable(),
+  experiments: z.array(experimentSchema),
+});
+
+export type Business = z.infer<typeof businessSchema>;
+export type Neighborhood = z.infer<typeof neighborhoodSchema>;
+export type LabCandidate = z.infer<typeof labCandidateSchema>;
+export type Comparison = z.infer<typeof comparisonSchema>;
+export type Shift = z.infer<typeof shiftSchema>;
+export type ExperimentResult = z.infer<typeof resultSchema>;
+export type Experiment = z.infer<typeof experimentSchema>;
+export type Workspace = z.infer<typeof workspaceSchema>;

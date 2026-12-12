@@ -1,0 +1,375 @@
+"use client";
+
+import { CirclePause, ThumbsUp } from "lucide-react";
+import { useRouter } from "next/navigation";
+import type { ReactNode } from "react";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { ConfirmButton } from "@/components/ui/confirm-button";
+import {
+  Alert,
+  Badge,
+  Card,
+  EmptyState,
+  SectionTitle,
+  Stat,
+} from "@/components/ui/display";
+import { PageHeader } from "@/components/workspace/page-header";
+import { useWorkspace } from "@/components/workspace/workspace-context";
+import type { Candidate, Evaluation, RankedCandidate } from "@/lib/engine";
+import { formatCents, plural } from "@/lib/format";
+import { newId, newPromoCode } from "@/lib/id";
+import { CHANNEL_LABEL, WARNING_TEXT, exclusionText } from "@/lib/labels";
+import {
+  activeExperiment,
+  candidateErrors,
+  comparisonIsStale,
+  retentionOf,
+} from "@/lib/workspace/selectors";
+import { Projections, ShortTermDetails } from "./evaluation-details";
+
+/** The longest projection that makes money in the likely case, if any does. */
+function laterProfit({ projections }: Evaluation) {
+  return projections.findLast(
+    ({ months, netCents }) => months > 1 && (netCents.base ?? 0) > 0,
+  );
+}
+
+function SavePlanButton({
+  item,
+  areaName,
+  disabled,
+  primary,
+}: {
+  item: RankedCandidate;
+  areaName: string;
+  disabled: boolean;
+  primary: boolean;
+}) {
+  const { dispatch, basePath } = useWorkspace();
+  const router = useRouter();
+  const { scenarios, zeroCustomerExposureCents } = item.evaluation;
+
+  function save() {
+    const experimentId = newId();
+    dispatch({
+      type: "savePlan",
+      candidateId: item.candidate.id,
+      experimentId,
+      promoCode: newPromoCode(areaName),
+      at: new Date().toISOString(),
+    });
+    router.push(`${basePath}/experiments/${experimentId}`);
+  }
+
+  const name = `${CHANNEL_LABEL[item.candidate.channel]} in ${areaName}`;
+  const variant = primary ? "primary" : "secondary";
+  if (scenarios.base.netCents > 0)
+    return (
+      <Button
+        variant={variant}
+        disabled={disabled}
+        onClick={save}
+        aria-label={`Plan this test: ${name}`}
+      >
+        Plan this test
+      </Button>
+    );
+  return (
+    <ConfirmButton
+      variant={variant}
+      disabled={disabled}
+      aria-label={`Plan this test anyway: ${name}`}
+      title="Plan a test that isn't expected to pay off?"
+      message={
+        <p>
+          In the likely case, {name} ends the first 30 days at{" "}
+          {formatCents(scenarios.base.netCents)}. If nobody signs up, you lose{" "}
+          {formatCents(zeroCustomerExposureCents)}. Only go ahead if learning
+          from the result is worth that to you.
+        </p>
+      }
+      confirmLabel="Plan it anyway"
+      onConfirm={save}
+    >
+      Plan this test anyway
+    </ConfirmButton>
+  );
+}
+
+export function RecommendationView() {
+  const { state, dispatch, basePath } = useWorkspace();
+  const { comparison } = state;
+  const editButton = (
+    <ButtonLink href={`${basePath}/lab`} variant="secondary">
+      Edit tests
+    </ButtonLink>
+  );
+
+  if (!comparison || comparison.result.decision.kind === "incomplete")
+    return (
+      <>
+        <PageHeader title="Recommendation" />
+        <EmptyState
+          title={
+            comparison
+              ? "We need a bit more information"
+              : "Nothing to recommend yet"
+          }
+          action={
+            <ButtonLink href={`${basePath}/lab`}>Open Experiment Lab</ButtonLink>
+          }
+        >
+          Fill in your tests in the Experiment Lab, then compare them.
+        </EmptyState>
+      </>
+    );
+
+  const { result, limits, economics } = comparison;
+  const { decision, ranked, excluded } = result;
+  const areaName = ({ neighborhoodId }: Candidate) =>
+    state.neighborhoods.find(({ id }) => id === neighborhoodId)?.name ??
+    "Unknown area";
+  const titleOf = (candidate: Candidate) =>
+    `${CHANNEL_LABEL[candidate.channel]} in ${areaName(candidate)}`;
+
+  const isStale = comparisonIsStale(state);
+  const canRecompare =
+    state.candidates.length > 0 &&
+    state.candidates.every(
+      (candidate) => Object.keys(candidateErrors(candidate)).length === 0,
+    );
+  const active = activeExperiment(state);
+  const cannotPlan = isStale || active !== undefined;
+
+  const best = ranked.find(
+    ({ candidate }) =>
+      decision.kind === "test" && candidate.id === decision.candidateId,
+  );
+  const evidence = ranked.find(
+    ({ candidate }) =>
+      decision.kind === "no_test" && candidate.id === decision.evidenceOptionId,
+  );
+  const slowPayoff = !best
+    ? ranked.find(({ evaluation }) => laterProfit(evaluation))
+    : undefined;
+  const slowPayoffTotal = slowPayoff && laterProfit(slowPayoff.evaluation);
+
+  let hero: ReactNode;
+  if (best) {
+    const { evaluation, candidate } = best;
+    hero = (
+      <Card labelledBy="decision" className="border-signal! sm:p-8">
+        <p className="flex items-center gap-2 font-medium text-signal">
+          <ThumbsUp aria-hidden className="size-5" />
+          Recommended next test
+        </p>
+        <h2 id="decision" className="mt-1 text-title font-semibold">
+          {titleOf(candidate)}
+        </h2>
+        <p className="mt-1 max-w-prose text-muted">
+          {ranked.length > 1
+            ? `It has the best likely result over 30 days of the ${ranked.length} tests within your limits.`
+            : "It's the only test within your limits, and it's expected to make money over 30 days."}
+        </p>
+        <dl className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <Stat
+            label="Marketing spend"
+            value={formatCents(candidate.marketingSpendCents)}
+          />
+          <Stat
+            label="Likely net"
+            value={formatCents(evaluation.scenarios.base.netCents)}
+            note="30-day estimate"
+          />
+          <Stat
+            label="Low case"
+            value={formatCents(evaluation.scenarios.low.netCents)}
+            note="30-day estimate"
+          />
+          <Stat
+            label="If nobody signs up"
+            value={formatCents(-evaluation.zeroCustomerExposureCents)}
+          />
+        </dl>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <SavePlanButton
+            item={best}
+            areaName={areaName(candidate)}
+            disabled={cannotPlan}
+            primary
+          />
+          {editButton}
+        </div>
+      </Card>
+    );
+  } else {
+    const reason = decision.kind === "no_test" ? decision.reason : null;
+    hero = (
+      <Card labelledBy="decision" className="border-gold! sm:p-8">
+        <p className="flex items-center gap-2 font-medium text-warning-text">
+          <CirclePause aria-hidden className="size-5" />
+          Our recommendation
+        </p>
+        <h2 id="decision" className="mt-1 text-title font-semibold">
+          Don&apos;t run any of these yet
+        </h2>
+        <p className="mt-1 max-w-prose text-muted">
+          {reason === "none_eligible" &&
+            "None of these tests fits your budget and limits. The reasons are below."}
+          {reason === "customers_unprofitable" &&
+            "Each new customer costs you more to serve than they pay in the first 30 days, so more customers would mean bigger losses. Check your prices and direct costs first."}
+          {reason === "none_profitable" &&
+            "In the likely case, none of them makes its money back within 30 days."}
+        </p>
+        {slowPayoff && slowPayoffTotal && (
+          <p className="mt-4 max-w-prose">
+            <strong>It could pay off later.</strong>{" "}
+            {titleOf(slowPayoff.candidate)} is estimated at{" "}
+            {formatCents(slowPayoffTotal.netCents.base)} after{" "}
+            {plural(slowPayoffTotal.months, "month")}, if customers stay as long
+            as you expect. We rank on 30 days to stay cautious.
+          </p>
+        )}
+        {evidence && (
+          <p className="mt-4 max-w-prose">
+            <strong>If you want to learn something anyway,</strong>{" "}
+            {titleOf(evidence.candidate)} is the cheapest way, at{" "}
+            {formatCents(evidence.evaluation.totalCostCents)} in total. It
+            isn&apos;t expected to make money in 30 days.
+          </p>
+        )}
+        <div className="mt-6">{editButton}</div>
+      </Card>
+    );
+  }
+
+  return (
+    <>
+      <PageHeader title="Recommendation">
+        Estimates based on what you entered. You make the final call.
+      </PageHeader>
+
+      <div className="space-y-6">
+        {isStale && (
+          <Alert
+            tone="warning"
+            title="Your tests or settings have changed since this comparison"
+          >
+            <p>Compare again before you plan a test.</p>
+            {canRecompare ? (
+              <Button
+                variant="secondary"
+                className="mt-3"
+                onClick={() =>
+                  dispatch({ type: "compare", at: new Date().toISOString() })
+                }
+              >
+                Compare again
+              </Button>
+            ) : (
+              <div className="mt-3">{editButton}</div>
+            )}
+          </Alert>
+        )}
+        {active && (
+          <Alert title="You already have a test under way">
+            <p>Finish or cancel it before planning another.</p>
+            <ButtonLink
+              href={`${basePath}/experiments/${active.id}`}
+              variant="secondary"
+              className="mt-3"
+            >
+              Open current test
+            </ButtonLink>
+          </Alert>
+        )}
+
+        {hero}
+
+        {ranked.length > 0 && (
+          <section aria-labelledby="ranked-title">
+            <SectionTitle id="ranked-title">
+              {ranked.length > 1 ? "How the tests compare" : "The details"}
+            </SectionTitle>
+            <ol className="mt-4 space-y-4">
+              {ranked.map((item) => (
+                <Card as="li" key={item.candidate.id}>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h3 className="text-section font-semibold">
+                      {item.rank}. {titleOf(item.candidate)}
+                    </h3>
+                    {item === best && <Badge tone="teal">Recommended</Badge>}
+                    {item === evidence && (
+                      <Badge tone="gold">Cheapest way to learn</Badge>
+                    )}
+                  </div>
+                  <p className="mt-1 text-muted">
+                    {formatCents(item.candidate.marketingSpendCents)} marketing
+                    and {formatCents(item.candidate.extraCostsCents)} extra costs
+                  </p>
+                  {item.warnings.map((warning) => (
+                    <p key={warning} className="mt-2 text-warning-text">
+                      {WARNING_TEXT[warning]}
+                    </p>
+                  ))}
+                  <div className="mt-4 grid gap-6 lg:grid-cols-2">
+                    <ShortTermDetails evaluation={item.evaluation} />
+                    <Projections
+                      evaluation={item.evaluation}
+                      retentionMonths={retentionOf(economics)}
+                    />
+                  </div>
+                  {item !== best && (
+                    <div className="mt-4">
+                      <SavePlanButton
+                        item={item}
+                        areaName={areaName(item.candidate)}
+                        disabled={cannotPlan}
+                        primary={false}
+                      />
+                    </div>
+                  )}
+                </Card>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        {excluded.length > 0 && (
+          <Card labelledBy="excluded-title">
+            <SectionTitle id="excluded-title">Left out</SectionTitle>
+            <ul className="mt-2 divide-y divide-line">
+              {excluded.map(({ candidate, reasons }) => (
+                <li key={candidate.id} className="py-3">
+                  <p className="font-medium">{titleOf(candidate)}</p>
+                  {reasons.map((reason) => (
+                    <p key={reason} className="text-muted">
+                      {exclusionText(reason, limits)}
+                    </p>
+                  ))}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+
+        <Card labelledBy="basis-title">
+          <SectionTitle id="basis-title">What this is based on</SectionTitle>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-muted">
+            <li>
+              Your own estimates, prices and costs. No outside research was used.
+            </li>
+            <li>
+              The ranking uses the first 30 days: the likely result first, then
+              the low case, then the lower spend.
+            </li>
+            <li>
+              The calculation rules (version {result.ruleVersion}) are still
+              being reviewed.
+            </li>
+          </ul>
+        </Card>
+      </div>
+    </>
+  );
+}
