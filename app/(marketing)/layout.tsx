@@ -9,8 +9,8 @@ export default function MarketingLayout({ children }: LayoutProps<"/">) {
           <Link href="/" className="py-3 text-section font-semibold text-signal">
             SignalQuest AI
           </Link>
-          <ButtonLink href="/demo" variant="secondary">
-            Explore demo
+          <ButtonLink href="/login" variant="secondary">
+            Sign in
           </ButtonLink>
         </div>
       </header>

@@ -226,7 +226,7 @@ const BLANK_RESULT: ExperimentResult = {
 };
 
 function FinalResults({ experiment }: { experiment: Experiment }) {
-  const { dispatch, basePath } = useWorkspace();
+  const { dispatch, isSaved, basePath } = useWorkspace();
   const router = useRouter();
   const { channel, forecast, shifts } = experiment;
   const startDate = experiment.startDate!;
@@ -401,7 +401,7 @@ function FinalResults({ experiment }: { experiment: Experiment }) {
         </Alert>
       )}
       <div role="status">
-        {savedDraft && (
+        {savedDraft && isSaved && (
           <Alert tone="success" className="mt-4">
             Draft saved.
           </Alert>

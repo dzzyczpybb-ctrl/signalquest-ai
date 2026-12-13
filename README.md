@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:3000. No environment variables are required yet; [.env.example](.env.example) will list them as they are added.
+Then open http://localhost:3000. The demos need no environment variables. Accounts (in progress) use the Supabase values named in [.env.example](.env.example); `npm run check:supabase` checks them.
 
 ## Checks
 

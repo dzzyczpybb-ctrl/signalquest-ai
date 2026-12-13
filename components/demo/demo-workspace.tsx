@@ -63,6 +63,7 @@ export function DemoWorkspaceProvider({
       snapshot && {
         state: snapshot.workspace,
         dispatch: storeFor(slug).dispatch,
+        isSaved: snapshot.saved,
         reset: storeFor(slug).reset,
         basePath,
         dataLabel: demo.dataLabel,

@@ -63,7 +63,7 @@ function Row({
         {label}
       </th>
       {SCENARIOS.map(({ key }) => (
-        <td key={key} className="py-2 pl-2 text-right">
+        <td key={key} className="py-2 pl-2 text-right whitespace-nowrap">
           {cell(key)}
         </td>
       ))}

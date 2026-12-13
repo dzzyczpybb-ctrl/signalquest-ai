@@ -38,11 +38,14 @@ export default function LandingPage() {
             marketing test, see what it could earn or lose, and learn from the
             result.
           </p>
-          <ButtonLink href="/demo" className="mt-8">
-            Explore the demo
-          </ButtonLink>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <ButtonLink href="/demo">Explore the demo</ButtonLink>
+            <ButtonLink href="/signup" variant="secondary">
+              Create an account
+            </ButtonLink>
+          </div>
           <p className="mt-3 text-sm text-muted">
-            No account needed. Your changes stay in this browser.
+            The demo needs no account, and your changes stay in this browser.
           </p>
         </div>
 

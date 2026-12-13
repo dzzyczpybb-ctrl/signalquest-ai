@@ -217,7 +217,7 @@ export function ExperimentView({ id }: { id: string }) {
             <ButtonLink href={`${basePath}/history`}>View all results</ButtonLink>
           }
         >
-          It may have been removed when the demo was reset.
+          The link may be old, or the test may have been removed.
         </EmptyState>
       </>
     );

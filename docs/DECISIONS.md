@@ -45,7 +45,38 @@ Status: **Accepted** (founder approved) · **Pending mentor review** (built as a
 | T7 | 2026-12-12 | Retention-adjusted ranking is one setting, `rankingHorizonMonths` (default 1). | Can be switched on later without new code. Off until the mentor approves. | Accepted |
 | T8 | 2026-12-12 | Demo and real accounts share the same screens. Only where data is saved differs. | One set of screens to build and test. | Accepted |
 | T9 | 2026-12-12 | One planned or running test at a time. Finished results cannot be edited. | Overlapping tests make it unclear what caused a sale, and editable results would undermine learning. | Pending founder confirmation |
+| T10 | 2026-12-12 | The database enforces ownership, one active experiment, allowed status changes and frozen forecasts and final results, not just the app. | A bug in the app can't expose or rewrite data. | Pending founder confirmation |
+| T11 | 2026-12-12 | The Supabase secret key gets no access to business tables. It is used only to delete accounts. | Limits the damage if it ever leaks. | Pending founder confirmation |
+| T12 | 2026-12-12 | Left out of the first migration: map and source columns (added with neighborhood discovery) and `rate_limits` (added with the Phase 4 limits). One result per experiment replaces the planned `idempotency_key`. | Nothing uses them yet, and adding them later is simple. | Pending founder confirmation |
+| T13 | 2026-12-13 | Changing a password always needs an emailed link, even when signed in. Deleting an account needs the password. | A borrowed, signed-in device isn't enough to take over or delete an account. | Pending founder confirmation |
+| T14 | 2026-12-13 | Passwords need at least 10 characters, with no symbol rules. | Length matters more than symbols, and it is easier to remember. | Pending founder confirmation |
+| T15 | 2026-12-13 | Session cookies can't be read by scripts in the browser. | Nothing in the browser needs them, so a script flaw can't steal a session. | Pending founder confirmation |
+| T16 | 2026-12-13 | The sharing choice is stored but unused. The screen says nothing is shared, and that we will ask again first. | Nobody can properly agree to something that doesn't exist yet. | Pending founder confirmation |
 
 ## External services
 
-None approved or created yet. Before any signup, record pricing, terms, eligibility, free-tier limits and data handling here, with source links and the date checked.
+Before any signup, record pricing, terms, eligibility, free-tier limits and data handling here, with source links and the date checked.
+
+### Supabase (database and sign-in): checked 2026-12-12, approved by the founder for development with made-up accounts only
+
+Approved 2026-12-12: free plan for development, plus `@supabase/supabase-js`, `@supabase/ssr`, `server-only` and the `supabase` CLI. Anything more needs a new approval.
+
+| Topic | Finding | Source |
+|---|---|---|
+| Price | Free plan $0. Pro from $25/month with a spend cap on by default. The pages read don't say whether the free plan needs a card. | [Pricing](https://supabase.com/pricing) |
+| Free limits | 2 active projects, 500 MB database, 50,000 monthly users, 5 GB egress, 1-day logs. | [Pricing](https://supabase.com/pricing) |
+| Backups | None on Free. Daily for 7 days on Pro. | [Pricing](https://supabase.com/pricing) |
+| Pausing | Free projects pause after about 7 days of low activity, with an email warning first. Restorable for 1 year. | [Project pausing](https://supabase.com/docs/guides/platform/free-project-pausing) |
+| Age | The terms state no minimum age. The user must have the "right, power, and authority" to agree. The privacy policy says the service is not for children under 13. | [Terms](https://supabase.com/terms), [Privacy](https://supabase.com/privacy) |
+| Permitted use | Business or professional use, including developing and testing apps, not consumer use (3e). Nothing found that bars commercial use of the free plan. | [Terms](https://supabase.com/terms) |
+| Disputes | Binding arbitration and a class-action and jury waiver. New customers can opt out of arbitration by email within 30 days (13b). | [Terms](https://supabase.com/terms) |
+| Data | The customer owns its data, and it is not used to train AI without written consent (8b). The terms set no deadline for deleting customer data after an account closes. | [Terms](https://supabase.com/terms) |
+| Sign-in email | Built-in email is for testing: 2 messages an hour, sent only to members of the Supabase project team. Real users need a separate email provider. | [Auth SMTP](https://supabase.com/docs/guides/auth/auth-smtp) |
+| Leaked-password check | Pro only. | [Password security](https://supabase.com/docs/guides/auth/password-security) |
+| Keys | Use publishable and secret keys. Legacy `anon` and `service_role` keys are being retired in early 2027. | [API keys](https://supabase.com/docs/guides/api/api-keys) |
+| Table access | Tables are no longer exposed automatically on new projects. Each migration must include explicit grants as well as row-level security. | [Changelog](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically) |
+| Server checks | Protect pages with `getClaims()`. Never trust `getSession()` on the server. | [Next.js setup](https://supabase.com/docs/guides/auth/server-side/creating-a-client?queryGroups=framework&framework=nextjs) |
+
+The terms page showed no last-updated date when read. Read it again before real customers use the app.
+
+Recommendation: use the Free plan for development with made-up accounts only. Before a pilot with real businesses, move to Pro for backups and no pausing, and choose an email provider after a separate check.

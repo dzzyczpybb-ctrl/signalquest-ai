@@ -1,17 +1,36 @@
 # Progress
 
-**Last updated:** 2026-12-12
+**Last updated:** 2026-12-13
 
-**Now:** Phase 2 complete, waiting for founder approval to start Phase 3.
+**Now:** Phase 3 is done and waiting for the founder's approval. Accounts run on the `signalquest-dev` Supabase project with made-up accounts only.
 
-**Next step:** Phase 3 in `PLAN.md`. Start with the Supabase check (pricing, terms, eligibility, free-tier limits), log it in `DECISIONS.md`, and get approval before anyone creates an account.
+**Next step:** after approval, start Phase 4 (security hardening and private preview) in `docs/PLAN.md`.
+
+## Phase 3: done
+
+- Database: `supabase/migrations/` applied to `signalquest-dev`. Seven tables, all with row level security.
+- `lib/supabase/`: connections. `server.ts` acts as the signed-in owner. `admin.ts` is the only user of the secret key, and only deletes accounts. Regenerate `database.types.ts` after a migration with `npx supabase gen types --remote --schema public`.
+- `lib/dal/`: checks who is signed in, then reads and writes. `rows.ts` converts database rows to the shape in `lib/workspace/types.ts`. Rankings and forecasts are recalculated on the server with the same reducer the screens use.
+- `lib/workspace/account-store.ts`: shows changes at once, sends them in order, undoes rejected ones and keeps unsent ones for a retry.
+- Routes: `/signup`, `/login`, `/forgot-password`, `/reset-password`, `/auth/callback`, `/auth/sign-out`, `/app/welcome`, and `/app/...` with the same screens as the demo. `proxy.ts` refreshes sessions; the demo and landing page don't depend on it.
+- `npm run test:account` creates a made-up account for trying the app, and saves its details in `.env.test.local` (ignored by git). Add `-- --delete` to remove it.
+
+Checks run: `npm run test:isolation` 47 passed against the real database. `npm test` 173 passed. Lint, build and `npm audit` clean. In the browser, signed in: setup, saving, reload, compare, plan, start, log, finish, a lost connection, an outdated second tab, a session ending mid-edit, sign-out and the Back button, data deletion and account deletion. Row counts confirmed both deletions removed everything. All signed-in pages checked at 375, 768 and 1280px.
+
+Not tested:
+- Links in real emails. Supabase's built-in email only reaches members of the Supabase team.
+- A successful password reset, because it needs an emailed link.
+- The last step of account deletion after a fix: the account was removed, but the visitor saw the sign-in page instead of "Your account is deleted". The new route was checked by itself, not from the button.
+- A real phone, Safari, Firefox or a screen reader.
+
+For Phase 4: set the minimum password length to 10 in Supabase (the app checks this, but Supabase's own setting still needs it), rate limits, and remove public access to the `rls_auto_enable` helper Supabase added (its advisor warns about it).
 
 | Phase | Status |
 |---|---|
 | 0. Archive and clean foundation | Done 2026-12-12 |
 | 1. Calculation engine | Done 2026-12-12 |
 | 2. Interface and demo workspaces | Done 2026-12-12, except the founder's real figures |
-| 3. Accounts and database | Not started |
+| 3. Accounts and database | Done 2026-12-13, waiting for approval |
 | 4. Security hardening and private preview | Not started |
 
 ## Phase 2: done
@@ -60,5 +79,4 @@ Checks run: `npm run lint` pass, `npm run build` pass, `npm audit` 0 vulnerabili
 ## Needed from the founder
 
 - Trash-can cleaning figures: prices and billing, direct cost per job, share of customers who are recurring, months they stay, marketing spend, capacity, and past campaigns with reach and results.
-- Phase 3: Supabase project, after the provider check.
 - Phase 4: Vercel account and preview access code, after the provider check.

@@ -69,6 +69,10 @@ function BusinessForm({
     submitted && limits.budgetCents === null
       ? "Enter the most you'd spend on one test."
       : undefined;
+  const nameError =
+    submitted && draft.name.trim() === ""
+      ? "Enter your business name."
+      : undefined;
   const zipError =
     submitted && draft.zip !== "" && !/^\d{5}$/.test(draft.zip)
       ? "Enter a 5-digit ZIP code, or leave this blank."
@@ -82,7 +86,8 @@ function BusinessForm({
     event.preventDefault();
     setSubmitted(true);
     const zipIsValid = draft.zip === "" || /^\d{5}$/.test(draft.zip);
-    if (!resolved.ok || limits.budgetCents === null || !zipIsValid) return;
+    const isReady = resolved.ok && limits.budgetCents !== null && zipIsValid;
+    if (!isReady || draft.name.trim() === "") return;
     onSave({ ...draft, name: draft.name.trim(), economics });
   }
 
@@ -90,7 +95,7 @@ function BusinessForm({
     ? contributionOverMonths(resolved.value, 1)
     : null;
   const lifetime = resolved.ok ? lifetimeContribution(resolved.value) : null;
-  const hasErrors = issues.length > 0 || budgetError || zipError;
+  const hasErrors = issues.length > 0 || budgetError || nameError || zipError;
 
   return (
     <form onSubmit={submit} noValidate className="space-y-6">
@@ -101,6 +106,7 @@ function BusinessForm({
             label="Business name"
             value={draft.name}
             maxLength={80}
+            error={nameError}
             onChange={(event) => set({ name: event.target.value })}
           />
           <TextField
@@ -313,7 +319,7 @@ function BusinessForm({
 }
 
 export function SettingsView() {
-  const { state, dispatch, reset } = useWorkspace();
+  const { state, dispatch, isSaved, reset } = useWorkspace();
   const [saved, setSaved] = useState<Business | null>(null);
 
   return (
@@ -335,6 +341,7 @@ export function SettingsView() {
         />
         <div role="status">
           {saved &&
+            isSaved &&
             JSON.stringify(saved) === JSON.stringify(state.business) && (
               <Alert tone="success">Your changes are saved.</Alert>
             )}

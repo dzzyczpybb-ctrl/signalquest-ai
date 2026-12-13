@@ -11,6 +11,8 @@ import type { Workspace } from "@/lib/workspace/types";
 export interface WorkspaceContextValue {
   state: Workspace;
   dispatch: (action: WorkspaceAction) => void;
+  /** False while a change is on its way, or if it couldn't be stored. */
+  isSaved: boolean;
   /** Start of every link in this workspace, such as /demo/lawn-care. */
   basePath: string;
   /** Shown on every page when the numbers are not a real business's own. */

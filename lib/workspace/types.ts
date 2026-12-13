@@ -8,11 +8,13 @@ import type {
 
 /**
  * The data behind every workspace screen. The demo keeps it in the browser;
- * real accounts will load the same shape from the database.
+ * real accounts load the same shape from the database.
  */
 
 const cents = z.number().int().nonnegative().nullable();
-const count = z.number().nonnegative().nullable();
+const count = z.number().int().nonnegative().nullable();
+/** An estimate or distance, which doesn't have to be whole. */
+const amount = z.number().nonnegative().nullable();
 const isoDate = z.iso.date();
 
 export const channelSchema = z.enum(["referral", "flyer", "digital_ad"]);
@@ -48,7 +50,7 @@ export const businessSchema = z.object({
   name: z.string().max(80),
   serviceType: z.string().max(80),
   zip: z.string().max(10),
-  radiusMiles: count,
+  radiusMiles: amount,
   economics: economicsSchema,
   limits: limitsSchema,
 });
@@ -67,7 +69,7 @@ export const labCandidateSchema = z.object({
   neighborhoodId: z.string(),
   marketingSpendCents: cents,
   extraCostsCents: cents,
-  customers: z.object({ low: count, base: count, high: count }),
+  customers: z.object({ low: amount, base: amount, high: amount }),
   /** Households reached or offers made. Digital ads use spend instead. */
   plannedExposure: count,
   /**
@@ -83,7 +85,7 @@ export const labCandidateSchema = z.object({
 const snapshot = <T>() =>
   z.custom<T>((value) => typeof value === "object" && value !== null);
 
-const comparisonSchema = z.object({
+export const comparisonSchema = z.object({
   createdAt: z.string(),
   economics: economicsSchema,
   limits: limitsSchema,
