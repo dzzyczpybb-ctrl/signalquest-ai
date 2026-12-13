@@ -9,6 +9,7 @@ import type {
 } from "./engine";
 import { formatCents, formatNumber } from "./format";
 import type { BusinessLimits } from "./engine";
+import type { CoverageStatus } from "./map/coverage";
 import type { Experiment } from "./workspace/types";
 
 // Plain-language wording for engine codes. Keep jargon out of the screens.
@@ -102,4 +103,18 @@ export const ECONOMICS_TEXT: Record<EconomicsIssue, string> = {
   recurring_share_invalid: "Enter a share from 0 to 100.",
   retention_invalid: "Enter at least 1 month.",
   amount_invalid: "Enter a valid dollar amount.",
+};
+
+/** Where an area stands, in words, so the map never relies on color alone. */
+export const COVERAGE_LABEL: Record<CoverageStatus, string> = {
+  none: "Not chosen",
+  chosen: "Chosen, not marketed yet",
+  testing: "Test under way",
+  marketed: "Marketed",
+};
+
+/** Shorter wording that fits under a name on the map. */
+export const STATUS_ON_MAP: Record<CoverageStatus, string> = {
+  ...COVERAGE_LABEL,
+  chosen: "Chosen",
 };

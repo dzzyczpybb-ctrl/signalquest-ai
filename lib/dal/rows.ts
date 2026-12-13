@@ -79,7 +79,9 @@ export function toWorkspace(rows: WorkspaceRows): Workspace {
         lossLimitCents: rows.loss_limit_cents,
       },
     },
-    neighborhoods: rows.neighborhoods.toSorted(byCreation),
+    neighborhoods: rows.neighborhoods
+      .toSorted(byCreation)
+      .map(({ map_zone_id, ...area }) => ({ ...area, mapZoneId: map_zone_id })),
     candidates: rows.lab_candidates,
     comparison: latest
       ? {
@@ -148,9 +150,17 @@ export function fromBusiness({
 
 export function fromNeighborhood(
   businessId: string,
-  { id, name, notes, households, excluded }: Neighborhood,
+  { id, name, notes, households, excluded, mapZoneId }: Neighborhood,
 ): Insert<"neighborhoods"> {
-  return { id, business_id: businessId, name, notes, households, excluded };
+  return {
+    id,
+    business_id: businessId,
+    name,
+    notes,
+    households,
+    excluded,
+    map_zone_id: mapZoneId,
+  };
 }
 
 // Typed data is valid JSON, but TypeScript can't see that for interfaces.

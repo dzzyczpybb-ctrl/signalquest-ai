@@ -1,3 +1,4 @@
+import { irvine } from "@/lib/map/irvine";
 import type { Workspace } from "@/lib/workspace/types";
 
 /**
@@ -25,13 +26,25 @@ export const trashCanSeed: Workspace = {
       lossLimitCents: null,
     },
   },
-  neighborhoods: ["Zone A", "Zone B", "Zone C"].map((name) => ({
-    id: name.toLowerCase().replace(" ", "-"),
-    name,
-    notes: "",
-    households: null,
-    excluded: false,
-  })),
+  // Real neighborhoods with real home counts, so the map has something to show.
+  // Nothing is claimed about marketing there: the demo starts with no tests.
+  // Real neighborhoods and home counts, so the map has something to show. The demo
+  // starts with no tests, so it claims nothing about marketing there.
+  neighborhoods: [
+    ["zone-a", "Woodbridge"],
+    ["zone-b", "Northwood"],
+    ["zone-c", "University Park"],
+  ].map(([id, name]) => {
+    const zone = irvine.zones.find((zone) => zone.name === name)!;
+    return {
+      id,
+      name,
+      notes: "",
+      households: zone.homes,
+      excluded: false,
+      mapZoneId: zone.id,
+    };
+  }),
   candidates: [
     {
       id: "trash-a",

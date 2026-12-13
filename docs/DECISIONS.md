@@ -52,6 +52,10 @@ Status: **Accepted** (founder approved) · **Pending mentor review** (built as a
 | T14 | 2026-12-13 | Passwords need at least 10 characters, with no symbol rules. | Length matters more than symbols, and it is easier to remember. | Pending founder confirmation |
 | T15 | 2026-12-13 | Session cookies can't be read by scripts in the browser. | Nothing in the browser needs them, so a script flaw can't steal a session. | Pending founder confirmation |
 | T16 | 2026-12-13 | The sharing choice is stored but unused. The screen says nothing is shared, and that we will ask again first. | Nobody can properly agree to something that doesn't exist yet. | Pending founder confirmation |
+| T17 | 2026-12-13 | Moved the interactive map from roadmap milestone B into Phase 4, starting with Irvine. Automatic suggestions, street-by-street logging and other cities stay on the roadmap. | Founder request. | Accepted |
+| T18 | 2026-12-13 | Map data is stored in the app as files instead of coming from a map company. Streets cover Irvine only; the rest of the country shows state outlines. | No cost, no account, works in the demo, and no visitor's location goes to an outside service. | Pending founder confirmation |
+| T19 | 2026-12-13 | Neighborhoods are groups of Census blocks around OpenStreetMap names, with major roads as barriers. Edges are approximate and the screen says so. `scripts/build-irvine-map.py` repeats the whole process. | The city's own boundaries can't be used (see below). | Pending founder confirmation |
+| T20 | 2026-12-13 | "Homes reached" counts flyers only, and shares are shown as "up to". | Referral offers and ad views aren't homes, and repeat visits can count a home twice. | Pending founder confirmation |
 
 ## External services
 
@@ -80,3 +84,18 @@ Approved 2026-12-12: free plan for development, plus `@supabase/supabase-js`, `@
 The terms page showed no last-updated date when read. Read it again before real customers use the app.
 
 Recommendation: use the Free plan for development with made-up accounts only. Before a pilot with real businesses, move to Pro for backups and no pausing, and choose an email provider after a separate check.
+
+### Map data and library: checked 2026-12-13
+
+| Source | Finding | Used? |
+|---|---|---|
+| City of Irvine map data | Public to view, but the city's policy allows non-commercial use only and no copying to other sites without written permission. [Policy](https://cityofirvine.gov/sites/default/files/legacy-documents/city-of-irvine-full-website-and-app-policy-2026.pdf) | No. Asking the city for permission is an option. |
+| U.S. Census blocks, 2020 home counts, city and state outlines | No copyright; free to reuse. They ask to be cited and not shown as endorsing the product. [TIGER/Line terms](https://www2.census.gov/geo/pdfs/maps-data/data/tiger/tgrshp2026/TGRSHP2026_TechDoc_Ch1.pdf) | Yes |
+| OpenStreetMap names, streets, parks, water | Open Database License: commercial use is fine with visible credit, and data we derive from it must be offered under the same license. `public/map/LICENSE.txt` does this. [License](https://www.openstreetmap.org/copyright) | Yes |
+| OpenStreetMap's own map servers | Access can be withdrawn at any time, with a specific warning for commercial services. [Policy](https://operations.osmfoundation.org/policies/tiles/) | No |
+| OpenFreeMap (hosted streets for the whole country) | Free, no key, commercial use allowed. No guarantee it stays up, and whoever adds it to an app must be 18 or older. [Terms](https://openfreemap.org/tos/) | Not now. An option for other cities if the founder meets the age rule. |
+| `maplibre-gl` | Open-source map library, BSD-3-Clause, free. | Yes |
+
+Checks: the blocks used add up to 119,215 homes and 307,670 people, and the neighborhoods cover 100.0% of the city outline. Not checked: whether each edge matches what residents would say. The founder should review the names and edges.
+
+Limits: home counts are from 2020 and include apartments, which often don't have their own bins. Counts by building type need a free Census API key, so that needs the founder to sign up.

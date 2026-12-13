@@ -12,6 +12,8 @@ import {
   toWorkspace,
 } from "@/lib/dal/rows";
 import type { Database } from "@/lib/supabase/database.types";
+import { chooseZone, coverageOf } from "@/lib/map/coverage";
+import { irvine } from "@/lib/map/irvine";
 import { workspaceReducer } from "@/lib/workspace/reducer";
 import { comparisonIsStale } from "@/lib/workspace/selectors";
 import type { ExperimentResult, Workspace } from "@/lib/workspace/types";
@@ -172,7 +174,7 @@ async function setUpOwner(): Promise<Owner> {
   });
   state = workspaceReducer(state, {
     type: "saveNeighborhood",
-    neighborhood: { id: areaId, name: "Zone A", notes: "", households: null, excluded: false },
+    neighborhood: { id: areaId, name: "Zone A", notes: "", households: null, excluded: false, mapZoneId: null },
   });
   state = workspaceReducer(state, {
     type: "setCandidates",
@@ -390,6 +392,32 @@ describe("rules the database keeps", () => {
   it("allows one business per owner", async () => {
     const { error } = await a.db.from("businesses").insert({ name: "Second" });
     expect(error?.code).toBe("23505");
+  });
+
+  it("stores every area of the Irvine map, each linked once", async () => {
+    let state = await read(a.db, a.businessId);
+    for (const zone of irvine.zones)
+      state = workspaceReducer(state, {
+        type: "saveNeighborhood",
+        neighborhood: chooseZone(state, zone, randomUUID),
+      });
+    const rows = state.neighborhoods.map((area) => fromNeighborhood(a.businessId, area));
+    await must(a.db.from("neighborhoods").upsert(rows));
+
+    const stored = coverageOf(await read(a.db, a.businessId), irvine.zones);
+    expect(stored.every(({ isChosen }) => isChosen)).toBe(true);
+
+    const [zone] = irvine.zones;
+    const again = (db: Db, businessId: string, mapZoneId = zone.id) =>
+      db.from("neighborhoods").insert({
+        business_id: businessId,
+        name: "Same place",
+        map_zone_id: mapZoneId,
+      });
+    expect((await again(a.db, a.businessId)).error?.code).toBe("23505");
+    expect((await again(a.db, a.businessId, "Not A Zone")).error?.code).toBe("23514");
+    // Another business can market in the same neighborhood.
+    expect((await again(b.db, b.businessId)).error).toBeNull();
   });
 
   it("never changes a saved forecast", async () => {

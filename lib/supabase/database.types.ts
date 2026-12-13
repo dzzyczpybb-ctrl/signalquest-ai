@@ -248,6 +248,7 @@ export type Database = {
           excluded: boolean
           households: number | null
           id: string
+          map_zone_id: string | null
           name: string
           notes: string
         }
@@ -258,6 +259,7 @@ export type Database = {
           excluded?: boolean
           households?: number | null
           id?: string
+          map_zone_id?: string | null
           name: string
           notes?: string
         }
@@ -267,6 +269,7 @@ export type Database = {
           excluded?: boolean
           households?: number | null
           id?: string
+          map_zone_id?: string | null
           name?: string
           notes?: string
         }

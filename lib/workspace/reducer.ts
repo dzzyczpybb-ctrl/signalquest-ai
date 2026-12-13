@@ -68,11 +68,19 @@ export function workspaceReducer(
     case "saveBusiness":
       return { ...state, business: action.business };
 
-    case "saveNeighborhood":
+    case "saveNeighborhood": {
+      const { id, mapZoneId } = action.neighborhood;
+      const isZoneTaken =
+        mapZoneId !== null &&
+        state.neighborhoods.some(
+          (area) => area.mapZoneId === mapZoneId && area.id !== id,
+        );
+      if (isZoneTaken) return state;
       return {
         ...state,
         neighborhoods: upsert(state.neighborhoods, action.neighborhood),
       };
+    }
 
     case "setCandidates":
       return { ...state, candidates: action.candidates };

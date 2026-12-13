@@ -11,6 +11,7 @@ import { plural } from "@/lib/format";
 import { newId } from "@/lib/id";
 import { knownTotal } from "@/lib/workspace/selectors";
 import type { Neighborhood, Workspace } from "@/lib/workspace/types";
+import { CoverageMap } from "./coverage-map";
 
 function pastTests(state: Workspace, neighborhoodId: string): string {
   const tests = state.experiments.filter(
@@ -114,6 +115,9 @@ export function NeighborhoodsView() {
       </PageHeader>
 
       <div className="space-y-6">
+        <CoverageMap />
+
+        <SectionTitle id="your-areas">Your areas</SectionTitle>
         {editing === "new" ? (
           <Card labelledBy="new-area">
             <SectionTitle id="new-area" className="mb-4">
@@ -126,6 +130,7 @@ export function NeighborhoodsView() {
                 notes: "",
                 households: null,
                 excluded: false,
+                mapZoneId: null,
               }}
               otherNames={namesExcept("")}
               onSave={save}
@@ -136,7 +141,7 @@ export function NeighborhoodsView() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="relative w-full sm:w-80">
               <TextField
-                label="Search areas"
+                label="Search your areas"
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
@@ -148,7 +153,7 @@ export function NeighborhoodsView() {
             </div>
             <Button onClick={() => setEditing("new")}>
               <Plus aria-hidden className="size-4" />
-              Add area
+              Add an area by hand
             </Button>
           </div>
         )}
@@ -160,7 +165,7 @@ export function NeighborhoodsView() {
         {neighborhoods.length === 0 ? (
           editing !== "new" && (
             <EmptyState title="No areas yet">
-              Add the first neighborhood you&apos;re thinking about.
+              Choose one on the map, or add your own.
             </EmptyState>
           )
         ) : matches.length === 0 ? (

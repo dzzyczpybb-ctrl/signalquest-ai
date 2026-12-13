@@ -84,7 +84,7 @@ describe("the full journey", () => {
 
     expect(experiment).toMatchObject({
       status: "completed",
-      neighborhoodName: "Zone A",
+      neighborhoodName: "Woodbridge",
       result: { status: "final" },
     });
     expect(experiment.forecast.evaluation.scenarios.base.netCents).toBe(5500);

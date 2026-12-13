@@ -2,9 +2,21 @@
 
 **Last updated:** 2026-12-13
 
-**Now:** Phase 3 is done and waiting for the founder's approval. Accounts run on the `signalquest-dev` Supabase project with made-up accounts only.
+**Now:** Phase 4 is in progress. The Irvine map is built. The security work has not started.
 
-**Next step:** after approval, start Phase 4 (security hardening and private preview) in `docs/PLAN.md`.
+**Next step:** security checklist in `docs/PLAN.md`, Phase 4.
+
+## Phase 4: so far
+
+- Neighborhood Explorer has an interactive map: 34 Irvine neighborhoods with real 2020 home counts, real streets, and a view of the whole USA. The list beside it has the same choices.
+- Shading and words show each area as not chosen, chosen, being tested or marketed. `lib/map/coverage.ts` works this out from logged tests.
+- `scripts/build-irvine-map.py` rebuilds the data files in `public/map/` and `lib/map/irvine-zones.json`. Sources and terms are in `docs/DECISIONS.md`.
+- `components/map/` draws the map with `maplibre-gl`. A content security policy must allow its worker file.
+- `supabase/migrations/20261213000000_map_zones.sql` links an area to the map. Applied to `signalquest-dev` on 2026-12-13 with the founder's approval.
+
+Checks run for the map: `npm test` 188 passed, `npm run test:isolation` 48 passed. In the browser: choosing on the map and in the list, all 34 areas at once, 500 made-up tests (a click took 45 ms), street-level zoom, the whole-USA view, filters, and 375, 768 and 1280px. In an account: choose, reload, stop using.
+
+Not tested: a real phone (including two-finger moves), Safari, Firefox, a screen reader, or a browser that can't draw the map.
 
 ## Phase 3: done
 
@@ -30,8 +42,8 @@ For Phase 4: set the minimum password length to 10 in Supabase (the app checks t
 | 0. Archive and clean foundation | Done 2026-12-12 |
 | 1. Calculation engine | Done 2026-12-12 |
 | 2. Interface and demo workspaces | Done 2026-12-12, except the founder's real figures |
-| 3. Accounts and database | Done 2026-12-13, waiting for approval |
-| 4. Security hardening and private preview | Not started |
+| 3. Accounts and database | Done 2026-12-13 |
+| 4. Security hardening and private preview | In progress |
 
 ## Phase 2: done
 

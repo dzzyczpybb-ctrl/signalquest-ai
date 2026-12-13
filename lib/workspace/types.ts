@@ -61,6 +61,8 @@ export const neighborhoodSchema = z.object({
   notes: z.string().max(500),
   households: count,
   excluded: z.boolean(),
+  /** The neighborhood this is on the map. Null if it was typed in by hand. */
+  mapZoneId: z.string().max(60).nullable().default(null),
 });
 
 export const labCandidateSchema = z.object({

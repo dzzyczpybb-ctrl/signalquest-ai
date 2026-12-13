@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { DEFAULT_CONFIG } from "@/lib/engine";
+import { isMapZone } from "@/lib/map/irvine";
 import type { WorkspaceAction } from "./reducer";
 import {
   businessSchema,
@@ -30,7 +31,10 @@ export const changeSchema: z.ZodType<WorkspaceAction> = z.discriminatedUnion(
     }),
     z.object({
       type: z.literal("saveNeighborhood"),
-      neighborhood: neighborhoodSchema.extend({ id }),
+      neighborhood: neighborhoodSchema.extend({
+        id,
+        mapZoneId: z.string().refine(isMapZone).nullable().default(null),
+      }),
     }),
     z.object({
       type: z.literal("setCandidates"),

@@ -1,0 +1,12 @@
+Map data used by SignalQuest AI
+
+irvine-zones.geojson and irvine-base.geojson
+  Contain information from OpenStreetMap, (c) OpenStreetMap contributors, made
+  available under the Open Database License (ODbL) 1.0. These two files are
+  offered under the same license: https://opendatacommons.org/licenses/odbl/1-0/
+  Neighborhood edges are approximate. They group 2020 Census blocks around
+  OpenStreetMap neighborhood names.
+
+us-states.geojson, block boundaries and home counts
+  U.S. Census Bureau, TIGERweb and the 2020 Census. Public domain. TIGER/Line is a
+  registered trademark of the Census Bureau, which does not endorse this product.

@@ -39,6 +39,7 @@ const neighborhoods: Neighborhood[] = [
     notes: "Larger yards. Most homes are set back from the road.",
     households: 420,
     excluded: false,
+    mapZoneId: null,
   },
   {
     id: "cedar-park",
@@ -46,6 +47,7 @@ const neighborhoods: Neighborhood[] = [
     notes: "Newer homes with small yards.",
     households: 310,
     excluded: false,
+    mapZoneId: null,
   },
   {
     id: "birch-hollow",
@@ -53,13 +55,15 @@ const neighborhoods: Neighborhood[] = [
     notes: "Close to two current customers.",
     households: 260,
     excluded: false,
+    mapZoneId: null,
   },
   {
-    id: "stonegate",
-    name: "Stonegate",
+    id: "willow-bend",
+    name: "Willow Bend",
     notes: "The homeowners' association already pays for mowing.",
     households: 190,
     excluded: true,
+    mapZoneId: null,
   },
 ];
 

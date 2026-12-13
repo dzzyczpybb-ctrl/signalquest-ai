@@ -48,3 +48,12 @@
     outline-offset: 2px;
   }
 }
+
+/* The map library's zoom buttons are smaller than our 44px minimum. */
+.maplibregl-map {
+  font: inherit;
+}
+.maplibregl-map .maplibregl-ctrl-group button {
+  width: 44px;
+  height: 44px;
+}
