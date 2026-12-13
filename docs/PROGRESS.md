@@ -4,7 +4,7 @@
 
 **Now:** Phase 4 is in progress. The Irvine map and the security work are built and tested. Nothing is online.
 
-**Next step:** check Vercel's official pricing, terms and eligibility, log them in `DECISIONS.md`, and ask the founder before creating an account or deploying.
+**Next step:** the founder decides whether to put the preview on Vercel's free plan. The check is in `docs/DECISIONS.md`. Nothing has been created or uploaded.
 
 **Waiting on the founder:** set the minimum password length to 10 in Supabase (Authentication, then Sign In / Providers, then Email). The app already checks this. Supabase's own setting is a second lock.
 

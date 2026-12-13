@@ -90,6 +90,26 @@ The terms page showed no last-updated date when read. Read it again before real 
 
 Recommendation: use the Free plan for development with made-up accounts only. Before a pilot with real businesses, move to Pro for backups and no pausing, and choose an email provider after a separate check.
 
+### Vercel (hosting the private preview): checked 2026-12-13, not approved yet
+
+| Topic | Finding | Source |
+|---|---|---|
+| Price | Hobby $0. Pro $20/month with a $20 usage credit. A Pro trial lasts 14 days, needs no card by the page's wording, and returns to Hobby. Whether Hobby sign-up asks for a card isn't stated. | [Pricing](https://vercel.com/pricing), [Trials](https://vercel.com/docs/plans/pro-plan/trials) |
+| Going over | Hobby isn't billed. The feature stops until 30 days have passed, or the site is paused. Pro charges for extra use, with a $200 default budget that can be changed. | [Hobby](https://vercel.com/docs/plans/hobby), [Pricing](https://vercel.com/pricing) |
+| Hobby limits | 100 GB transfer, 1 million function calls, 4 CPU hours, 100 deployments a day, 1 hour of logs. | [Hobby](https://vercel.com/docs/plans/hobby) |
+| Age | At least 16, stated in both the terms and the privacy notice. | [Terms](https://vercel.com/legal/terms) (1), [Privacy](https://vercel.com/legal/privacy-policy) |
+| Permitted use | Hobby is for "personal or non-commercial use" only (4), and Vercel may remove a Hobby site without notice. None of the pages read defines "commercial". | [Terms](https://vercel.com/legal/terms) |
+| AI training | Hobby and trial projects are used to train AI by default, including code. It can be turned off in Team Settings, Data Preferences, but only for the future. Paid Pro is off by default. | [Terms](https://vercel.com/legal/terms) (3), [March 2026 changes](https://vercel.com/changelog/updates-to-terms-of-service-march-2026) |
+| Disputes | Arbitration and a class-action waiver. New users can opt out by email within 30 days. Read from a summary of the page, so check section 23 before relying on it. | [Terms](https://vercel.com/legal/terms) |
+| Privacy of the site | Hobby can require a Vercel sign-in to view. Vercel's own password page is Pro only, $20/month per project. Our access code covers this at no cost. | [Deployment protection](https://vercel.com/docs/deployment-protection) |
+| Secrets | Encrypted when stored. Values saved as Secret can't be read back. | [Environment variables](https://vercel.com/docs/environment-variables) |
+| Uploading | Works from this folder without GitHub. `.env.local`, `.env.*.local`, `.git` and `node_modules` are skipped, but a plain `.env` is not, and `.gitignore` rules may not apply. | [Build features](https://vercel.com/docs/builds/build-features), [Ignoring files](https://vercel.com/docs/deployments/vercel-ignore) |
+| Fit | Runs Node 26. Hobby allows one region; Cleveland (`cle1`) is closest to our database in Ohio. | [Node versions](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions), [Regions](https://vercel.com/docs/functions/configuring-functions/region) |
+
+Recommendation: Hobby for a preview that only the mentor and the founder open, with no payments, real customers or real business data. That is our reading of "non-commercial", not Vercel's confirmation. Move to Pro before any real business uses it.
+
+Before the first upload: confirm the age rule, turn off AI training, add a `.vercelignore` that leaves out docs, reference files and tests, and set `SITE_URL` before building. The founder enters every secret value.
+
 ### Map data and library: checked 2026-12-13
 
 | Source | Finding | Used? |
