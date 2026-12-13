@@ -9,7 +9,7 @@ import {
 } from "@/lib/account/credentials";
 import { getUser } from "@/lib/dal/session";
 import { isWithinLimit, visitorAddress } from "@/lib/security/rate-limit";
-import { siteUrl } from "@/lib/supabase/config";
+import { siteUrl } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 
 /** A missing or unexpected value becomes blank, which the checks turn down. */

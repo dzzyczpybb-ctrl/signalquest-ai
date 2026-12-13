@@ -4,7 +4,11 @@
 
 **Now:** Phase 4 is in progress. The Irvine map and the security work are built and tested. Nothing is online.
 
-**Next step:** the founder decides whether to put the preview on Vercel's free plan. The check is in `docs/DECISIONS.md`. Nothing has been created or uploaded.
+**Next step:** put the preview on Vercel's free plan.
+1. Founder: create the account, then turn off AI training (Team Settings, Data Preferences). Don't import a project.
+2. Create the project without deploying. Tick "Enable access to System Environment Variables".
+3. Founder: enter `PREVIEW_ACCESS_CODE`, `SUPABASE_SECRET_KEY`, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+4. Ask the founder, deploy, then run `npm run check:live -- https://...` before sharing the link.
 
 **Waiting on the founder:** set the minimum password length to 10 in Supabase (Authentication, then Sign In / Providers, then Email). The app already checks this. Supabase's own setting is a second lock.
 
@@ -24,7 +28,9 @@ Not tested: a real phone (including two-finger moves), Safari, Firefox, a screen
 
 - `proxy.ts` and `lib/security/preview-gate.ts`: access code for every page, the demo and the map files. Needs `PREVIEW_ACCESS_CODE` anywhere but `npm run dev`.
 - `lib/security/rate-limit.ts` and `supabase/migrations/20261213010000_rate_limits.sql` (applied to `signalquest-dev` with the founder's approval): limits on the access code, sign-in, sign-up, reset emails, password checks and saving.
-- `next.config.ts`: security headers. `SITE_URL` must be set when building for the web, because the secure-site headers are written at build time.
+- `next.config.ts`: security headers. `lib/site.ts` works out the site's address, and the secure-site headers are written at build time.
+- `.vercelignore` lists the only files that get uploaded, and `vercel.json` picks the region nearest the database. Tested on 2026-12-13 by building and running a copy with only those 114 files.
+- `npm run check:live -- https://...` attacks the online site from outside, including faked addresses. It passed against that copy, and failed as it should when faked addresses were allowed.
 - `npm run test:e2e` builds the app and tests it in Chrome, Safari's engine and at iPhone size. It makes and deletes its own accounts. Running it several times within 5 minutes can use up Supabase's shared sign-in limit (T23).
 
 | Check | Result on 2026-12-13 |
@@ -33,7 +39,7 @@ Not tested: a real phone (including two-finger moves), Safari, Firefox, a screen
 | Attempt limits | 30 tries at once: exactly 10 allowed. Visitors can't read or use the counter |
 | Two-account isolation | `npm run test:isolation`: 52 passed, real database |
 | Whole loop, demo and real account | `npm run test:e2e`: 42 passed |
-| Unit tests, lint, types, build | 198 passed, clean |
+| Unit tests, lint, types, build | 200 passed, clean |
 | Secrets | None in files sent to browsers or in git history |
 | Dependencies | `npm audit`: 0 |
 | Supabase advisor | 1 warning left: leaked-password checks, paid plan only |

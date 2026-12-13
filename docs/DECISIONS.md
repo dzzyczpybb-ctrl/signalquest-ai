@@ -90,7 +90,7 @@ The terms page showed no last-updated date when read. Read it again before real 
 
 Recommendation: use the Free plan for development with made-up accounts only. Before a pilot with real businesses, move to Pro for backups and no pausing, and choose an email provider after a separate check.
 
-### Vercel (hosting the private preview): checked 2026-12-13, not approved yet
+### Vercel (hosting the private preview): checked 2026-12-13, free plan chosen by the founder for the mentor preview
 
 | Topic | Finding | Source |
 |---|---|---|
@@ -108,7 +108,7 @@ Recommendation: use the Free plan for development with made-up accounts only. Be
 
 Recommendation: Hobby for a preview that only the mentor and the founder open, with no payments, real customers or real business data. That is our reading of "non-commercial", not Vercel's confirmation. Move to Pro before any real business uses it.
 
-Before the first upload: confirm the age rule, turn off AI training, add a `.vercelignore` that leaves out docs, reference files and tests, and set `SITE_URL` before building. The founder enters every secret value.
+The founder confirmed on 2026-12-13 that they meet the age rule. Before the first upload: the founder creates the account, turns off AI training and enters every secret value. `.vercelignore` allows only the files the app needs. The site finds its own address from Vercel, which needs "Enable access to System Environment Variables" ticked in the project. Deploying still needs a separate yes.
 
 ### Map data and library: checked 2026-12-13
 

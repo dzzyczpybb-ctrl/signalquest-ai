@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
+import { isSecureSite } from "./lib/site";
 
 const isDevelopment = process.env.NODE_ENV === "development";
-const isSecure = process.env.SITE_URL?.startsWith("https:") ?? false;
 
 /**
  * What a page may load. Only this site, so a planted script can't send data
@@ -21,7 +21,7 @@ const contentPolicy = [
   "form-action 'self'",
   "frame-src 'none'",
   "frame-ancestors 'none'",
-  ...(isSecure ? ["upgrade-insecure-requests"] : []),
+  ...(isSecureSite ? ["upgrade-insecure-requests"] : []),
 ].join("; ");
 
 const securityHeaders = [
@@ -36,7 +36,7 @@ const securityHeaders = [
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   // Keeps the private preview out of search engines.
   { key: "X-Robots-Tag", value: "noindex, nofollow" },
-  ...(isSecure
+  ...(isSecureSite
     ? [{ key: "Strict-Transport-Security", value: "max-age=31536000" }]
     : []),
 ];

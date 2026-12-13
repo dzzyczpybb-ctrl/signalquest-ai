@@ -1,3 +1,5 @@
+import { isSecureSite } from "@/lib/site";
+
 /** Public address and key. Safe in the browser; row level security protects the data. */
 export function supabaseConfig() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -7,13 +9,10 @@ export function supabaseConfig() {
   return { url, key };
 }
 
-/** Where links in emails lead. Set SITE_URL when the app runs anywhere else. */
-export const siteUrl = process.env.SITE_URL || "http://localhost:3000";
-
 /** The browser never needs to read the session, so scripts can't either. */
 export const sessionCookie = {
   httpOnly: true,
   sameSite: "lax",
-  secure: siteUrl.startsWith("https:"),
+  secure: isSecureSite,
   path: "/",
 } as const;

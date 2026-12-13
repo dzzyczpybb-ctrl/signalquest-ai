@@ -11,6 +11,7 @@
     "test:isolation": "node --env-file=.env.local node_modules/vitest/vitest.mjs run --config vitest.isolation.config.mts",
     "test:e2e": "next build && node --env-file=.env.local node_modules/@playwright/test/cli.js test",
     "test:account": "node --env-file=.env.local scripts/test-account.mjs",
+    "check:live": "node scripts/check-live.mjs",
     "check:supabase": "node --env-file-if-exists=.env.local scripts/check-supabase.mjs"
   },
   "dependencies": {

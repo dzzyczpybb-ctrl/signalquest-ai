@@ -1,0 +1,13 @@
+# Upload only what the app needs to run. Anything new stays out until it is
+# listed here, so notes, tests and .env files can't go up by accident.
+/*
+!/app
+!/components
+!/lib
+!/public
+!/next.config.ts
+!/package.json
+!/package-lock.json
+!/proxy.ts
+!/tsconfig.json
+!/vercel.json
