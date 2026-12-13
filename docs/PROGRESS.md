@@ -4,11 +4,17 @@
 
 **Now:** Phase 4 is in progress. The Irvine map and the security work are built and tested. Nothing is online.
 
-**Next step:** put the preview on Vercel's free plan.
-1. Founder: create the account, then turn off AI training (Team Settings, Data Preferences). Don't import a project.
-2. Create the project without deploying. Tick "Enable access to System Environment Variables".
-3. Founder: enter `PREVIEW_ACCESS_CODE`, `SUPABASE_SECRET_KEY`, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
-4. Ask the founder, deploy, then run `npm run check:live -- https://...` before sharing the link.
+**Next step:** ask the founder whether to put the preview online. **On 2026-12-13 they said "not yet" and took a break, so deploying is not approved.**
+
+Already done on Vercel (checked 2026-12-13, nothing uploaded):
+- Free Hobby account, team `si-gnalquestai`, empty project `signalquest-preview`. AI training is off.
+- All four values are saved for Production only: `PREVIEW_ACCESS_CODE`, `SUPABASE_SECRET_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. System variables are on.
+- The CLI is signed in on this Mac. `npx vercel deploy --dry --prod --project signalquest-preview` listed 114 files, none private.
+
+After a yes:
+1. `npx vercel deploy --prod --project signalquest-preview`. Don't run `vercel link` or `vercel env pull`, which could overwrite `.env.local`.
+2. `npm run check:live -- https://...` with the real address. If anything fails, take the site down.
+3. The founder tries it with the code, then shares the link and code separately. The check uses up code tries, so wait 15 minutes first.
 
 **Waiting on the founder:** set the minimum password length to 10 in Supabase (Authentication, then Sign In / Providers, then Email). The app already checks this. Supabase's own setting is a second lock.
 
