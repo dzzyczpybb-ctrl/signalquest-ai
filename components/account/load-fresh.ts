@@ -1,6 +1,6 @@
 /**
- * Opens a page with a full reload instead of the router, so nothing from the
- * account that just ended stays in memory on a shared computer.
+ * Opens a page with a full reload instead of the router, so nothing it
+ * remembered about the account before this is used or left in memory.
  */
 export function loadFresh(path: string) {
   window.location.assign(path);

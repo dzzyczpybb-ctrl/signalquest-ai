@@ -361,6 +361,10 @@ export type Database = {
         Args: { p_end_date: string; p_experiment_id: string; p_result: Json }
         Returns: undefined
       }
+      take_attempt: {
+        Args: { p_key: string; p_limit: number; p_seconds: number }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never

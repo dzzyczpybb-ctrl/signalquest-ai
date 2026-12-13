@@ -1,0 +1,119 @@
+import { randomBytes } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+import type { Page } from "@playwright/test";
+import { expect, expectUsable, runOneTest, test as base } from "./fixtures";
+
+// Each test gets its own made-up account in the development database, which is
+// deleted afterwards.
+const admin = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SECRET_KEY!,
+  { auth: { persistSession: false } },
+).auth.admin;
+
+const test = base.extend<{ owner: { email: string; password: string } }>({
+  owner: async ({}, provide) => {
+    const owner = {
+      email: `e2e-${randomBytes(6).toString("hex")}@example.com`,
+      password: randomBytes(12).toString("hex"),
+    };
+    const { data, error } = await admin.createUser({ ...owner, email_confirm: true });
+    if (error) throw error;
+    await provide(owner);
+    const gone = await admin.deleteUser(data.user.id);
+    if (gone.error && gone.error.code !== "user_not_found") throw gone.error;
+  },
+});
+
+async function signIn(page: Page, email: string, password: string) {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+/** Waits until the app would let an owner leave without a warning. */
+const saved = (page: Page) =>
+  expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.dispatchEvent(new Event("beforeunload", { cancelable: true })),
+      ),
+    )
+    .toBe(true);
+
+const field = (page: Page, name: string) => page.getByLabel(name, { exact: true });
+
+test("a new owner can do the whole loop, then delete everything", async ({
+  inside: page,
+  owner,
+}) => {
+  test.setTimeout(120_000);
+  await signIn(page, owner.email, owner.password);
+  await page.getByLabel("Business name").fill("Made-up Bin Cleaning");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page).toHaveURL(/\/app\/settings$/);
+
+  // The session can't be read by scripts on the page.
+  expect(await page.evaluate(() => document.cookie)).toBe("");
+
+  await page.getByLabel("I do one-time jobs").check();
+  await field(page, "Price for one job").fill("50");
+  await field(page, "Direct cost for one job").fill("15");
+  await field(page, "Marketing budget").fill("120");
+  await field(page, "New customers you can take on").fill("10");
+  await page.getByRole("button", { name: /^Save/ }).first().click();
+
+  await saved(page);
+
+  await page.goto("/app/neighborhoods");
+  await page.getByRole("checkbox", { name: "Woodbridge", exact: true }).check();
+  await expect(page.getByText("1 of 34")).toBeVisible();
+  await expect(page.getByText("Loading the map")).toBeHidden();
+  await saved(page);
+  await page.reload();
+  await expect(page.getByText("1 of 34")).toBeVisible();
+
+  await page.goto("/app/lab");
+  await page.getByRole("button", { name: "Add a test" }).click();
+  await field(page, "Marketing spend").fill("40");
+  await field(page, "One-off extra costs").fill("10");
+  await page.getByLabel(/you plan to/).fill("20");
+  await field(page, "Low").fill("1");
+  await field(page, "Likely").fill("3");
+  await field(page, "High").fill("5");
+  await expectUsable(page);
+  await saved(page);
+  await runOneTest(page, "/app");
+  await saved(page);
+  await page.goto("/app/history");
+  await expect(page.getByText("$55").first()).toBeVisible();
+
+  await page.goto("/app/settings");
+  await expectUsable(page);
+  await field(page, "Your password").fill(owner.password);
+  await page.getByRole("button", { name: "Delete my account for good" }).click();
+  await expect(page).toHaveURL(/\/account-deleted$/);
+  await signIn(page, owner.email, owner.password);
+  await expect(page.getByText("That email and password don't match.")).toBeVisible();
+});
+
+test("wrong passwords are stopped, then the right one too", async ({
+  inside: page,
+  owner,
+}) => {
+  for (let n = 0; n < 10; n++) {
+    await signIn(page, owner.email, `wrong-password-${n}`);
+    await expect(page.getByText("That email and password don't match.")).toBeVisible();
+  }
+  await signIn(page, owner.email, owner.password);
+  await expect(page.getByText("Too many tries.")).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test("pages for accounts need a sign-in", async ({ inside: page }) => {
+  for (const path of ["/app", "/app/settings", "/app/welcome", "/app/history"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/login$/);
+  }
+});

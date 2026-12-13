@@ -8,6 +8,7 @@ import {
   type AuthFormState,
 } from "@/lib/account/credentials";
 import { getUser } from "@/lib/dal/session";
+import { isWithinLimit, visitorAddress } from "@/lib/security/rate-limit";
 import { siteUrl } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 
@@ -34,6 +35,8 @@ export async function signUp(
   const typed = { email: text(form, "email") };
   if (!email.success || !password.success)
     return { ...typed, errors: fieldErrors({ email, password }) };
+  if (!(await isWithinLimit("sign-up", await visitorAddress())))
+    return { ...typed, message: TOO_MANY };
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
@@ -85,6 +88,11 @@ export async function signIn(
         password: password ? undefined : "Enter your password.",
       },
     };
+  if (
+    !(await isWithinLimit("sign-in", await visitorAddress())) ||
+    !(await isWithinLimit("sign-in-account", email.data))
+  )
+    return { ...typed, message: TOO_MANY };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({
@@ -118,6 +126,12 @@ export async function requestReset(
   const typed = { email: text(form, "email") };
   const email = emailSchema.safeParse(typed.email);
   if (!email.success) return { ...typed, errors: fieldErrors({ email }) };
+  // Both limits apply whether or not the address has an account.
+  if (
+    !(await isWithinLimit("reset-email", await visitorAddress())) ||
+    !(await isWithinLimit("reset-email-account", email.data))
+  )
+    return { ...typed, message: TOO_MANY };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email.data, {
@@ -140,6 +154,8 @@ export async function changePassword(
   const user = await getUser();
   if (!user?.isRecovering)
     return { message: "That reset link has expired. Ask for a new one." };
+  if (!(await isWithinLimit("change-password", user.id)))
+    return { message: TOO_MANY };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password: password.data });

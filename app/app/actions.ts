@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getUser } from "@/lib/dal/session";
@@ -11,6 +10,7 @@ import {
   saveChange,
   saveSharing,
 } from "@/lib/dal/workspace";
+import { isWithinLimit } from "@/lib/security/rate-limit";
 import { deleteUser, passwordIsCorrect } from "@/lib/supabase/admin";
 import { changeSchema, type ChangeOutcome } from "@/lib/workspace/changes";
 import type { Workspace } from "@/lib/workspace/types";
@@ -18,9 +18,22 @@ import type { Workspace } from "@/lib/workspace/types";
 // Anyone can call these directly, so each one checks its input here and checks
 // who is asking in lib/dal.
 
+/**
+ * Far more than anyone types, so only a script reaches it. The error shows as
+ * "couldn't reach the server", which keeps unsaved changes for another try.
+ */
+async function checkSaveLimit() {
+  const user = await getUser();
+  if (user && !(await isWithinLimit("save-change", user.id)))
+    throw new Error("Too many changes");
+}
+
 export async function applyChange(input: unknown): Promise<ChangeOutcome> {
   const action = changeSchema.safeParse(input);
-  if (action.success) return saveChange(action.data);
+  if (action.success) {
+    await checkSaveLimit();
+    return saveChange(action.data);
+  }
 
   const workspace = await loadWorkspace();
   if (!workspace) return { status: "signedOut" };
@@ -37,6 +50,7 @@ export async function latestWorkspace(): Promise<Workspace | null> {
 }
 
 export interface WelcomeState {
+  isDone?: boolean;
   errors?: { name?: string; serviceType?: string };
   message?: string;
   name?: string;
@@ -72,18 +86,21 @@ export async function startBusiness(
       },
     };
   }
+  await checkSaveLimit();
   if (!(await createBusiness(parsed.data.name, parsed.data.serviceType)))
     return { ...typed, message: "We couldn't save that. Try again." };
-  revalidatePath("/app", "layout");
-  redirect("/app/settings");
+  return { isDone: true };
 }
 
 export async function setSharing(shares: unknown): Promise<boolean> {
   const parsed = z.boolean().safeParse(shares);
-  return parsed.success && saveSharing(parsed.data);
+  if (!parsed.success) return false;
+  await checkSaveLimit();
+  return saveSharing(parsed.data);
 }
 
 export async function deleteBusinessData(): Promise<boolean> {
+  await checkSaveLimit();
   return deleteBusiness();
 }
 
@@ -102,6 +119,8 @@ export async function deleteAccount(
   const password = form.get("password");
   if (typeof password !== "string" || !password)
     return { error: "Enter your password." };
+  if (!(await isWithinLimit("confirm-password", user.id)))
+    return { error: "Too many tries. Wait 15 minutes, then try again." };
   if (!(await passwordIsCorrect(user.email, password)))
     return { error: "That password isn't right." };
 

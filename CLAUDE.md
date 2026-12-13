@@ -13,7 +13,7 @@ Decision-support web app that helps small neighborhood service businesses (trash
 If documents conflict: `DECISIONS.md`, then `PLAN.md`, then `docs/reference/`.
 
 ## Commands
-`npm run dev` · `npm run lint` · `npm run build` · `npm test` (Vitest) · `npm run check:supabase` (checks `.env.local` without printing values) · `npm run test:isolation` (two-account security test; uses the development database and cleans up) · `npm run test:account` (made-up account for trying the app)
+`npm run dev` · `npm run lint` · `npm run build` · `npm test` (Vitest) · `npm run check:supabase` (checks `.env.local` without printing values) · `npm run test:isolation` (two-account security test; uses the development database and cleans up) · `npm run test:e2e` (builds, then tests in real browser engines; same database, cleans up) · `npm run test:account` (made-up account for trying the app)
 
 ## Product rules
 - Deterministic TypeScript in `lib/engine/` does all financial math and ranking. AI may research, propose and explain; it never changes a number or a rank.

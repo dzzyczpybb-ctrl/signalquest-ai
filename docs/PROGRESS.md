@@ -2,9 +2,11 @@
 
 **Last updated:** 2026-12-13
 
-**Now:** Phase 4 is in progress. The Irvine map is built. The security work has not started.
+**Now:** Phase 4 is in progress. The Irvine map and the security work are built and tested. Nothing is online.
 
-**Next step:** security checklist in `docs/PLAN.md`, Phase 4.
+**Next step:** check Vercel's official pricing, terms and eligibility, log them in `DECISIONS.md`, and ask the founder before creating an account or deploying.
+
+**Waiting on the founder:** set the minimum password length to 10 in Supabase (Authentication, then Sign In / Providers, then Email). The app already checks this. Supabase's own setting is a second lock.
 
 ## Phase 4: so far
 
@@ -17,6 +19,31 @@
 Checks run for the map: `npm test` 188 passed, `npm run test:isolation` 48 passed. In the browser: choosing on the map and in the list, all 34 areas at once, 500 made-up tests (a click took 45 ms), street-level zoom, the whole-USA view, filters, and 375, 768 and 1280px. In an account: choose, reload, stop using.
 
 Not tested: a real phone (including two-finger moves), Safari, Firefox, a screen reader, or a browser that can't draw the map.
+
+### Security
+
+- `proxy.ts` and `lib/security/preview-gate.ts`: access code for every page, the demo and the map files. Needs `PREVIEW_ACCESS_CODE` anywhere but `npm run dev`.
+- `lib/security/rate-limit.ts` and `supabase/migrations/20261213010000_rate_limits.sql` (applied to `signalquest-dev` with the founder's approval): limits on the access code, sign-in, sign-up, reset emails, password checks and saving.
+- `next.config.ts`: security headers. `SITE_URL` must be set when building for the web, because the secure-site headers are written at build time.
+- `npm run test:e2e` builds the app and tests it in Chrome, Safari's engine and at iPhone size. It makes and deletes its own accounts. Running it several times within 5 minutes can use up Supabase's shared sign-in limit (T23).
+
+| Check | Result on 2026-12-13 |
+|---|---|
+| Preview access code | 18 pages and files closed; 8 disguised addresses, 10 forged requests and replayed actions refused |
+| Attempt limits | 30 tries at once: exactly 10 allowed. Visitors can't read or use the counter |
+| Two-account isolation | `npm run test:isolation`: 52 passed, real database |
+| Whole loop, demo and real account | `npm run test:e2e`: 42 passed |
+| Unit tests, lint, types, build | 198 passed, clean |
+| Secrets | None in files sent to browsers or in git history |
+| Dependencies | `npm audit`: 0 |
+| Supabase advisor | 1 warning left: leaked-password checks, paid plan only |
+| Text contrast | Every pair at least 4.5 to 1 |
+
+Found and fixed: a new owner landed on the dashboard instead of business setup in the finished build; dropdowns were 24px high in Safari; the map said "Loading" forever if a file failed.
+
+Known limits: one shared code means anyone holding it can pass it on. A signed-in owner could skip the app and write odd values to their own rows, though never to anyone else's. T23 and T24.
+
+Not tested: a real phone, real Safari or Firefox, a screen reader, real emailed links, or anything on a live web address.
 
 ## Phase 3: done
 
@@ -34,8 +61,6 @@ Not tested:
 - A successful password reset, because it needs an emailed link.
 - The last step of account deletion after a fix: the account was removed, but the visitor saw the sign-in page instead of "Your account is deleted". The new route was checked by itself, not from the button.
 - A real phone, Safari, Firefox or a screen reader.
-
-For Phase 4: set the minimum password length to 10 in Supabase (the app checks this, but Supabase's own setting still needs it), rate limits, and remove public access to the `rls_auto_enable` helper Supabase added (its advisor warns about it).
 
 | Phase | Status |
 |---|---|

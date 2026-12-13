@@ -150,7 +150,7 @@ export function AppShell({
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-surface p-4 lg:flex">
         <Link
           href="/"
-          className="rounded-button px-3 py-2 text-section font-semibold text-signal"
+          className="flex min-h-11 items-center rounded-button px-3 text-section font-semibold text-signal"
         >
           SignalQuest AI
         </Link>

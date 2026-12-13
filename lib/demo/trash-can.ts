@@ -26,8 +26,6 @@ export const trashCanSeed: Workspace = {
       lossLimitCents: null,
     },
   },
-  // Real neighborhoods with real home counts, so the map has something to show.
-  // Nothing is claimed about marketing there: the demo starts with no tests.
   // Real neighborhoods and home counts, so the map has something to show. The demo
   // starts with no tests, so it claims nothing about marketing there.
   neighborhoods: [

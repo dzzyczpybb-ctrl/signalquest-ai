@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { useId, useState, type ComponentProps, type ReactNode } from "react";
 import { parseNumber } from "@/lib/format";
 
@@ -101,9 +102,20 @@ export function SelectField({
   return (
     <Field label={label} hint={hint} error={error}>
       {(control) => (
-        <select {...props} {...control} className={controlClass(error)}>
-          {children}
-        </select>
+        <div className="relative">
+          {/* Safari ignores our height on its own style of menu. */}
+          <select
+            {...props}
+            {...control}
+            className={`${controlClass(error)} appearance-none pr-10`}
+          >
+            {children}
+          </select>
+          <ChevronDown
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted"
+          />
+        </div>
       )}
     </Field>
   );

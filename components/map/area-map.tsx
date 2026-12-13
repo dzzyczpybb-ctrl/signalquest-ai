@@ -109,7 +109,14 @@ export function AreaMap({
         const [hit] = next.queryRenderedFeatures(point, { layers: ["zones"] });
         onSelectRef.current(hit?.properties.id ?? null);
       });
+      // Without this, a file that didn't arrive would say "Loading" forever.
+      // It also fires, harmlessly, when someone leaves before the map is ready.
+      let isReady = false;
+      next.on("error", () => {
+        if (!isGone && !isReady) setHasFailed(true);
+      });
       next.on("load", () => {
+        isReady = true;
         if (isGone) return;
         setShapes(zones);
         setMap(next);
