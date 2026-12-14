@@ -17,6 +17,7 @@ const PATHS = [
   "/account-deleted",
   "/auth/callback?code=made-up",
   "/map/irvine-zones.geojson",
+  "/map/streets/irvine-ca-woodbridge.geojson",
   "/map/LICENSE.txt",
   "/icon.svg",
   "/_next/image?url=%2Ficon.svg&w=64&q=75",

@@ -10,6 +10,8 @@
   --color-surface: #ffffff;
   --color-line: #e1e5eb;
   --color-gain: #0b7a50;
+  /* Streets the owner has covered. Stands out from every map status. */
+  --color-covered: #12309f;
   /* Darkens the sides of 3D blocks. */
   --color-shade: #22325c;
 
@@ -50,6 +52,7 @@
     --color-surface: #171a21;
     --color-line: #2a2f3a;
     --color-gain: #5fcf9d;
+    --color-covered: #d6e0ff;
     --color-shade: #05070c;
     --color-gold: #b98a35;
     --color-danger: #c9674d;

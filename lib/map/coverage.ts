@@ -1,6 +1,7 @@
 import { knownTotal } from "@/lib/workspace/selectors";
 import type { Experiment, Neighborhood, Workspace } from "@/lib/workspace/types";
 import type { MapZone } from "./irvine";
+import { streetsIn, type StreetCount } from "./streets";
 
 /**
  * none: never marketed to, and not chosen. chosen: picked by the owner, nothing
@@ -22,6 +23,8 @@ export interface ZoneCoverage {
   homesReached: number | null;
   /** Share of the 2020 homes, at most 1. Null if either number is unknown. */
   share: number | null;
+  /** Streets marked as covered. Null where streets aren't tracked. */
+  streets: StreetCount | null;
   area: Neighborhood | undefined;
 }
 
@@ -58,6 +61,7 @@ export function coverageOf(state: Workspace, zones: MapZone[]): ZoneCoverage[] {
       isChosen,
       pastTests,
       homesReached,
+      streets: streetsIn(state, zone.id),
       share:
         homesReached === null || zone.homes === 0
           ? null

@@ -2,10 +2,11 @@
 
 **Last updated:** 2026-12-13
 
-**Now:** Phase 4 is in progress. The Irvine map, the security work and the new look (redesign step 1) are built and tested. Nothing is online. The new look is on branch `redesign-step-1`, not yet merged into `main`.
+**Now:** Phase 4 is in progress. The Irvine map, the security work, the new look (redesign step 1) and clickable streets in the trash-can demo are built and tested. Nothing is online. The streets are on branch `street-coverage`, which also holds the new look from `redesign-step-1`. Neither is merged into `main`.
 
-**Next step:** the founder looks at the new design. Then, each only after a yes:
-- Merge `redesign-step-1` into `main`.
+**Next step:** the founder tries the streets in the trash-can demo. Then, each only after a yes:
+- Save covered streets in real accounts. Needs a small database addition (a table, its access rules and a size limit), the `markStreets` action in `lib/workspace/changes.ts` and `lib/dal/`, and `streets` in `lib/dal/rows.ts`.
+- Merge `street-coverage` into `main`, which brings the new look too.
 - Put the preview online. **On 2026-12-13 they said "not yet", so deploying is not approved.** Run the dry run again first, because the new look added files.
 - Redesign step 2: a flyer studio. Step 3: drop routes and QR scan counts, which need database changes.
 
@@ -22,6 +23,20 @@ After a yes:
 **Waiting on the founder:** set the minimum password length to 10 in Supabase (Authentication, then Sign In / Providers, then Email). The app already checks this. Supabase's own setting is a second lock.
 
 ## Phase 4: so far
+
+### Streets covered
+
+Trash-can demo only, saved in the browser. Decision T29.
+
+- Areas: selecting a neighborhood zooms in to its streets. Tap one on the map, or tick it in the list, to mark it covered on a chosen day. Tap again to clear it.
+- A count and a bar for each area. On both 3D maps, dark blue spreads across a block as its streets are covered.
+- Logging a flyer shift has an optional street list. Deleting a shift doesn't clear its streets.
+- `scripts/build-irvine-streets.py` makes `public/map/streets/` and `lib/map/irvine-streets.json` (3,658 streets in 34 areas). Run it after `build-irvine-map.py`.
+- The server refuses street marks from accounts, and accounts and the lawn care demo don't show them.
+
+Checks run on 2026-12-13: `npm test` 243 passed, `npm run test:isolation` 52, `npm run test:e2e` 60, lint, types and build clean. Looked at at 375, 768 and 1280px. Safari's engine reported "Worker failed to load" once in the dark mode test. It didn't come back in 20 repeats or the final full run, so the cause isn't known.
+
+Not tested: a real phone, where tapping small streets without zooming in may be fiddly, or a screen reader.
 
 ### New look (redesign step 1)
 

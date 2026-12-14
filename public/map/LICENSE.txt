@@ -1,8 +1,8 @@
 Map data used by SignalQuest AI
 
-irvine-zones.geojson and irvine-base.geojson
+irvine-zones.geojson, irvine-blocks.geojson, irvine-base.geojson and streets/
   Contain information from OpenStreetMap, (c) OpenStreetMap contributors, made
-  available under the Open Database License (ODbL) 1.0. These two files are
+  available under the Open Database License (ODbL) 1.0. These files are
   offered under the same license: https://opendatacommons.org/licenses/odbl/1-0/
   Neighborhood edges are approximate. They group 2020 Census blocks around
   OpenStreetMap neighborhood names.

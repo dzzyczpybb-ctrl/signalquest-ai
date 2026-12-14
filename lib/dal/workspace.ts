@@ -109,6 +109,9 @@ function write(supabase: Client, next: Workspace, action: WorkspaceAction) {
         status: "draft",
         ...fromResult(action.result),
       });
+    case "markStreets":
+      // Refused before this: accounts have no table for streets yet.
+      throw new Error("Accounts can't store streets");
     case "completeExperiment":
       return supabase.rpc("complete_experiment", {
         p_experiment_id: action.id,

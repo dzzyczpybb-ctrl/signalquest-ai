@@ -5,6 +5,7 @@ import { formatNumber } from "@/lib/format";
 import { STATUS_ON_MAP } from "@/lib/labels";
 import { VIEW, buildBlock, roads, zonesBackToFront } from "@/lib/map/blocks";
 import type { CoverageStatus } from "@/lib/map/coverage";
+import type { StreetCount } from "@/lib/map/streets";
 
 const GROW_MS = 900;
 /** The blocks rise once per visit. After that they'd only slow people down. */
@@ -43,11 +44,14 @@ function useGrowth(): number {
  */
 export function CityBlocks({
   statuses,
+  streets,
   focusId,
   onSelect,
 }: {
   /** Areas left out are drawn as not chosen. Omit it where nobody has chosen any. */
   statuses?: Record<string, CoverageStatus>;
+  /** Streets covered in each area, where those are tracked. */
+  streets?: Record<string, StreetCount | null>;
   /** The area to name when the pointer isn't over another one. */
   focusId?: string | null;
   onSelect?: (zoneId: string) => void;
@@ -58,7 +62,21 @@ export function CityBlocks({
     () => zonesBackToFront.map((zone) => buildBlock(zone, growth)),
     [growth],
   );
+  const filled = useMemo(
+    () =>
+      new Map(
+        zonesBackToFront.flatMap((zone) => {
+          const count = streets?.[zone.id];
+          if (!count?.covered) return [];
+          return [
+            [zone.id, buildBlock(zone, growth, count.covered / count.total)],
+          ];
+        }),
+      ),
+    [growth, streets],
+  );
   const named = blocks.find(({ zone }) => zone.id === (hoveredId ?? focusId));
+  const streetsNamed = named && streets?.[named.zone.id];
   const statusOf = (id: string) => statuses?.[id] ?? "none";
 
   return (
@@ -101,6 +119,15 @@ export function CityBlocks({
               strokeWidth="1"
               className="fill-(--status) stroke-surface"
             />
+            {filled.has(zone.id) && (
+              <>
+                <path
+                  d={`${filled.get(zone.id)!.leftWalls}${filled.get(zone.id)!.rightWalls}`}
+                  className="fill-[color-mix(in_srgb,var(--color-covered)_80%,var(--color-shade))]"
+                />
+                <path d={filled.get(zone.id)!.top} className="fill-covered" />
+              </>
+            )}
           </g>
         ))}
         {named && (
@@ -128,6 +155,11 @@ export function CityBlocks({
               <span className="hidden sm:inline">
                 {" "}
                 · {STATUS_ON_MAP[statusOf(named.zone.id)]}
+              </span>
+            )}
+            {streetsNamed && streetsNamed.covered > 0 && (
+              <span className="block">
+                {streetsNamed.covered} of {streetsNamed.total} streets covered
               </span>
             )}
           </p>

@@ -1,4 +1,5 @@
 import data from "./irvine-blocks.json";
+import { fillFromLeft } from "./fill";
 import { irvine, type MapZone } from "./irvine";
 
 type Point = readonly [x: number, y: number];
@@ -34,9 +35,15 @@ function middle(points: readonly Point[]): Point {
   ];
 }
 
-/** Builds one area as a solid block. `growth` runs from 0 (flat) to 1 (full height). */
-export function buildBlock(zone: MapZone, growth = 1): Block {
-  const shapes = rings[zone.id];
+/**
+ * Builds one area as a solid block. `growth` runs from 0 (flat) to 1 (full
+ * height), and `share` is how much of the area to draw, from the left.
+ */
+export function buildBlock(zone: MapZone, growth = 1, share = 1): Block {
+  const shapes = fillFromLeft(
+    rings[zone.id].map((ring) => [ring]),
+    share,
+  ).map(([ring]) => ring) as unknown as Point[][];
   const lift = blockHeight(zone.homes) * growth;
   let leftWalls = "";
   let rightWalls = "";

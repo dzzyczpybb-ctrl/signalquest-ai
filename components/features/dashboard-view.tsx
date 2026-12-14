@@ -269,6 +269,11 @@ export function DashboardView() {
       Object.fromEntries(coverage.map(({ zone, status }) => [zone.id, status])),
     [coverage],
   );
+  const streets = useMemo(
+    () =>
+      Object.fromEntries(coverage.map((item) => [item.zone.id, item.streets])),
+    [coverage],
+  );
   const onMap =
     coverage.find(({ status }) => status === "testing") ??
     coverage.find(({ status }) => status === "chosen") ??
@@ -342,6 +347,7 @@ export function DashboardView() {
           <div className="flex flex-col justify-center gap-2 border-t border-line bg-canvas p-4 sm:p-6 lg:border-t-0 lg:border-l">
             <CityBlocksLazy
               statuses={statuses}
+              streets={streets}
               focusId={onMap.zone.id}
               onSelect={(id) =>
                 router.push(`${basePath}/neighborhoods?area=${id}`)
@@ -349,6 +355,7 @@ export function DashboardView() {
             />
             <StatusKey
               hasHeights
+              hasStreets={state.streets !== undefined}
               statuses={["chosen", "testing", "marketed"]}
             />
           </div>

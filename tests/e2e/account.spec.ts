@@ -70,6 +70,11 @@ test("a new owner can do the whole loop, then delete everything", async ({
   await page.getByRole("checkbox", { name: "Woodbridge", exact: true }).check();
   await expect(page.getByText("1 of 34")).toBeVisible();
   await expect(page.getByText("Loading the map")).toBeHidden();
+  // Accounts can't store streets yet, so they aren't offered.
+  await expect(
+    page.getByRole("button", { name: "Show Woodbridge on the map" }),
+  ).toBeVisible();
+  await expect(page.getByText(/streets? covered/i)).toHaveCount(0);
   await saved(page);
   await page.reload();
   await expect(page.getByText("1 of 34")).toBeVisible();

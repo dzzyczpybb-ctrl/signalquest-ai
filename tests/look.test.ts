@@ -32,7 +32,7 @@ describe.each([
     expect(Object.keys(colors).sort()).toEqual(Object.keys(colorsIn(light)).sort());
   });
 
-  it.each(["ink", "muted", "signal", "gain", "warning-text", "danger-text"])(
+  it.each(["ink", "muted", "signal", "gain", "covered", "warning-text", "danger-text"])(
     "%s can be read on the page and on cards",
     (name) => {
       expect(contrast(colors[name], colors.canvas)).toBeGreaterThanOrEqual(4.5);

@@ -2,22 +2,31 @@
 
 import { MapPin, X } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { AreaMap } from "@/components/map/area-map";
 import type { MapView } from "@/components/map/map-style";
-import { StatusKey } from "@/components/map/status-key";
+import { StatusKey, StreetKey } from "@/components/map/status-key";
+import { useStreets } from "@/components/map/use-streets";
 import { useLook } from "@/components/shell/look";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, SectionTitle } from "@/components/ui/display";
 import { CheckboxField, SelectField, TextField } from "@/components/ui/fields";
 import { Metric, MetricStrip } from "@/components/ui/progress";
 import { useWorkspace } from "@/components/workspace/workspace-context";
-import { formatNumber, plural } from "@/lib/format";
+import { formatNumber, plural, todayIso } from "@/lib/format";
 import { newId } from "@/lib/id";
 import { COVERAGE_LABEL, STATUS_ON_MAP } from "@/lib/labels";
 import { chooseZone, coverageOf, type ZoneCoverage } from "@/lib/map/coverage";
 import { irvine } from "@/lib/map/irvine";
 import { knownTotal } from "@/lib/workspace/selectors";
+import { StreetPanel } from "./street-panel";
 
 type Filter = "all" | "mine" | "marketed" | "new";
 
@@ -47,10 +56,13 @@ function reachText({ homesReached, share, status }: ZoneCoverage): string {
 function ZoneDetails({
   item,
   onToggle,
+  onShowStreets,
   onClose,
 }: {
   item: ZoneCoverage;
   onToggle: () => void;
+  /** Left out where streets aren't tracked. */
+  onShowStreets?: () => void;
   onClose: () => void;
 }) {
   const { basePath } = useWorkspace();
@@ -82,6 +94,11 @@ function ZoneDetails({
         {isChosen && (
           <ButtonLink href={`${basePath}/lab`}>Plan a test</ButtonLink>
         )}
+        {onShowStreets && (
+          <Button variant="secondary" onClick={onShowStreets}>
+            See streets
+          </Button>
+        )}
         <Button variant={isChosen ? "secondary" : "primary"} onClick={onToggle}>
           {isChosen ? "Stop using" : "Use this area"}
         </Button>
@@ -108,6 +125,12 @@ export function CoverageMap() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<MapView>("3d");
   const look = useLook();
+  /** True while the selected area is open to mark its streets. */
+  const [isOpen, setIsOpen] = useState(false);
+  /** The day given to streets marked next. Empty means today. */
+  const [day, setDay] = useState("");
+  const panel = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLDivElement>(null);
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
 
@@ -122,6 +145,38 @@ export function CoverageMap() {
       item.zone.name.toLowerCase().includes(query.trim().toLowerCase()),
   );
 
+  const tracksStreets = state.streets !== undefined;
+  const openArea = tracksStreets && isOpen ? selected : undefined;
+  const { shapes, hasFailed } = useStreets(openArea?.zone.id ?? null);
+  const dates = useMemo(
+    () => new Map(state.streets?.map(({ id, date }) => [id, date])),
+    [state.streets],
+  );
+  const streetsCovered = coverage.reduce(
+    (sum, { streets }) => sum + (streets?.covered ?? 0),
+    0,
+  );
+
+  /** Shows an area, with its streets where those are tracked. */
+  const show = useCallback((zoneId: string | null) => {
+    setSelectedId(zoneId);
+    setIsOpen(zoneId !== null);
+  }, []);
+  // The panel's contents are swapped, so the keyboard's place must move with them.
+  const focusPanel = () => {
+    panel.current?.focus({ preventScroll: true });
+    // On a phone the list is far below the map.
+    card.current?.scrollIntoView({ block: "nearest" });
+  };
+
+  function toggleStreet(id: string) {
+    dispatch({
+      type: "markStreets",
+      ids: [id],
+      date: dates.has(id) ? null : day || todayIso(),
+    });
+  }
+
   function toggle({ zone, area, isChosen }: ZoneCoverage) {
     dispatch({
       type: "saveNeighborhood",
@@ -135,7 +190,7 @@ export function CoverageMap() {
   return (
     <div className="space-y-6">
       <Suspense>
-        <AreaFromLink onFind={setSelectedId} />
+        <AreaFromLink onFind={show} />
       </Suspense>
       <MetricStrip label="Your coverage">
         <Metric
@@ -150,11 +205,19 @@ export function CoverageMap() {
           )}
           note="2020 count, with apartments"
         />
-        <Metric
-          label="Areas marketed"
-          value={marketed.length}
-          note="With a finished test"
-        />
+        {tracksStreets ? (
+          <Metric
+            label="Streets covered"
+            value={formatNumber(streetsCovered)}
+            note="Marked by you on the map"
+          />
+        ) : (
+          <Metric
+            label="Areas marketed"
+            value={marketed.length}
+            note="With a finished test"
+          />
+        )}
         <Metric
           label="Homes reached"
           value={formatNumber(reached.total ?? 0)}
@@ -162,88 +225,149 @@ export function CoverageMap() {
         />
       </MetricStrip>
       <Card labelledBy="map-title">
-        <SectionTitle id="map-title">Map of {irvine.city}</SectionTitle>
+        <div ref={card} className="scroll-mt-24">
+          <SectionTitle id="map-title">
+            {openArea
+              ? `Streets in ${openArea.zone.name}`
+              : `Map of ${irvine.city}`}
+          </SectionTitle>
+        </div>
         <p className="mt-1 max-w-prose text-muted">
-          Select an area on the map, or tick it in the list, to say you want to
-          market there. The shading shows where you&apos;ve already been.
+          {openArea
+            ? "Tap a street to mark it as covered, and again to clear it. This shows where you've been. Results show whether it paid off."
+            : tracksStreets
+              ? "Select an area to see its streets and mark the ones you've covered. Tick areas in the list to say you want to market there."
+              : "Select an area on the map, or tick it in the list, to say you want to market there. The shading shows where you've already been."}
         </p>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <div className="min-w-0 space-y-3">
+          <div className="min-w-0 space-y-3 lg:sticky lg:top-6 lg:self-start">
             <AreaMap
               coverage={coverage}
               selectedId={selectedId}
-              onSelect={setSelectedId}
-              view={view}
+              onSelect={show}
+              view={openArea ? "streets" : view}
+              streets={{ shapes, dates, onToggle: toggleStreet }}
               onChangeView={setView}
               // The map reads its colors once, so a new look needs a new map.
               key={look}
             >
-              {selected && (
+              {selected && !openArea && (
                 <ZoneDetails
                   item={selected}
                   onToggle={() => toggle(selected)}
+                  onShowStreets={
+                    tracksStreets ? () => setIsOpen(true) : undefined
+                  }
                   onClose={() => setSelectedId(null)}
                 />
               )}
             </AreaMap>
-            <StatusKey hasHeights={view === "3d"} />
+            {openArea ? (
+              <StreetKey />
+            ) : (
+              <StatusKey
+                hasHeights={view === "3d"}
+                hasStreets={tracksStreets && view === "3d"}
+              />
+            )}
           </div>
 
-          <div className="min-w-0 space-y-3">
-            <TextField
-              label="Find an Irvine area"
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-            <SelectField
-              label="Show"
-              value={filter}
-              onChange={(event) => setFilter(event.target.value as Filter)}
-            >
-              <option value="all">All areas</option>
-              <option value="mine">Areas I chose</option>
-              <option value="marketed">Marketed or being tested</option>
-              <option value="new">Not marketed yet</option>
-            </SelectField>
-            <p role="status" className="text-sm text-muted">
-              {plural(shown.length, "area")}
-            </p>
-            {shown.length > 0 && (
-              <ul className="max-h-[26rem] divide-y divide-line overflow-y-auto rounded-button border border-line">
-                {shown.map((item) => (
-                  <li
-                    key={item.zone.id}
-                    className="flex items-center gap-2 py-1 pr-1 pl-3"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <CheckboxField
-                        label={item.zone.name}
-                        checked={item.isChosen}
-                        onChange={() => {
-                          toggle(item);
-                          setSelectedId(item.zone.id);
-                        }}
-                      />
-                      <p className="-mt-1 pb-1 pl-7 text-sm text-muted">
-                        {plural(item.zone.homes, "home")}
-                        {item.status !== "none" &&
-                          ` · ${STATUS_ON_MAP[item.status]}`}
-                      </p>
-                    </div>
-                    <Button
-                      variant="quiet"
-                      className="px-3"
-                      aria-label={`Show ${item.zone.name} on the map`}
-                      aria-pressed={item.zone.id === selectedId}
-                      onClick={() => setSelectedId(item.zone.id)}
-                    >
-                      <MapPin aria-hidden className="size-5" />
-                    </Button>
-                  </li>
-                ))}
-              </ul>
+          <div
+            ref={panel}
+            tabIndex={-1}
+            role="group"
+            aria-label={openArea ? `Streets in ${openArea.zone.name}` : "Areas"}
+            className="min-w-0 space-y-3 outline-none"
+          >
+            {openArea ? (
+              <StreetPanel
+                key={openArea.zone.id}
+                item={openArea}
+                shapes={shapes}
+                hasFailed={hasFailed}
+                dates={dates}
+                date={day || todayIso()}
+                onChangeDate={setDay}
+                onToggleStreet={toggleStreet}
+                onToggleArea={() => toggle(openArea)}
+                onBack={() => {
+                  show(null);
+                  focusPanel();
+                }}
+              />
+            ) : (
+              <>
+                <TextField
+                  label="Find an Irvine area"
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+                <SelectField
+                  label="Show"
+                  value={filter}
+                  onChange={(event) => setFilter(event.target.value as Filter)}
+                >
+                  <option value="all">All areas</option>
+                  <option value="mine">Areas I chose</option>
+                  <option value="marketed">Marketed or being tested</option>
+                  <option value="new">Not marketed yet</option>
+                </SelectField>
+                <p role="status" className="text-sm text-muted">
+                  {plural(shown.length, "area")}
+                </p>
+                {shown.length > 0 && (
+                  <ul className="max-h-[26rem] divide-y divide-line overflow-y-auto rounded-button border border-line">
+                    {shown.map((item) => (
+                      <li
+                        key={item.zone.id}
+                        className="flex items-center gap-2 py-1 pr-1 pl-3"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <CheckboxField
+                            label={item.zone.name}
+                            checked={item.isChosen}
+                            onChange={() => {
+                              toggle(item);
+                              setSelectedId(item.zone.id);
+                              setIsOpen(false);
+                            }}
+                          />
+                          <p className="-mt-1 pb-1 pl-7 text-sm text-muted">
+                            {plural(item.zone.homes, "home")}
+                            {item.status !== "none" &&
+                              ` · ${STATUS_ON_MAP[item.status]}`}
+                            {item.streets !== null &&
+                              item.streets.covered > 0 &&
+                              ` · ${item.streets.covered} of ${item.streets.total} streets`}
+                          </p>
+                        </div>
+                        <Button
+                          variant="quiet"
+                          className="px-3"
+                          aria-label={
+                            tracksStreets
+                              ? `See the streets in ${item.zone.name}`
+                              : `Show ${item.zone.name} on the map`
+                          }
+                          aria-pressed={
+                            tracksStreets
+                              ? undefined
+                              : item.zone.id === selectedId
+                          }
+                          onClick={() => {
+                            show(item.zone.id);
+                            if (tracksStreets) focusPanel();
+                          }}
+                        >
+                          <MapPin aria-hidden className="size-5" />
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
             )}
           </div>
         </div>
@@ -263,6 +387,13 @@ export function CoverageMap() {
               condos, and leave out anything built since, so newer areas such as
               Great Park have more homes now.
             </p>
+            {tracksStreets && (
+              <p>
+                Streets leave out freeways, main roads and the private drives
+                inside apartment and condo complexes. A street on the edge of
+                two areas is listed in both, and each is marked on its own.
+              </p>
+            )}
             <p>
               Homes reached can count the same home twice if you went back, so
               the share is the most it could be.

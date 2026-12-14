@@ -2,7 +2,8 @@
 
 import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
+import { useStreets } from "@/components/map/use-streets";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { Alert, Card, EmptyState, SectionTitle } from "@/components/ui/display";
@@ -36,6 +37,7 @@ import type {
   Shift,
 } from "@/lib/workspace/types";
 import { experimentTitle } from "./experiment-bits";
+import { StreetChecklist } from "./street-checklist";
 
 /** QR codes come in a later release. */
 const ATTRIBUTION_CHOICES: AttributionMethod[] = [
@@ -64,20 +66,84 @@ function blankShift(): Shift {
   };
 }
 
+/** The streets done on one shift. Optional, and folded away until opened. */
+function ShiftStreets({
+  areaId,
+  date,
+  picked,
+  onChange,
+}: {
+  areaId: string;
+  date: string;
+  picked: readonly string[];
+  onChange: (picked: string[]) => void;
+}) {
+  const { state } = useWorkspace();
+  const [isOpen, setIsOpen] = useState(false);
+  const { shapes, hasFailed } = useStreets(isOpen ? areaId : null);
+  const earlier = useMemo(
+    () => new Map(state.streets?.map((street) => [street.id, street.date])),
+    [state.streets],
+  );
+  return (
+    <details
+      className="rounded-button border border-line px-4"
+      onToggle={(event) => setIsOpen(event.currentTarget.open)}
+    >
+      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-medium">
+        Which streets did you do? (optional)
+        <span className="shrink-0 text-sm font-normal text-muted">
+          {picked.length > 0 ? `${picked.length} ticked` : "Choose"}
+        </span>
+      </summary>
+      <div className="max-w-md pt-2 pb-4">
+        {shapes ? (
+          <StreetChecklist
+            shapes={shapes}
+            dates={new Map(picked.map((id) => [id, date]))}
+            earlier={earlier}
+            onToggle={(id) =>
+              onChange(
+                picked.includes(id)
+                  ? picked.filter((other) => other !== id)
+                  : [...picked, id],
+              )
+            }
+          />
+        ) : (
+          <p role="status" className="text-muted">
+            {hasFailed
+              ? "The streets didn't load. You can still add the shift, and mark streets later under Areas."
+              : "Loading the streets…"}
+          </p>
+        )}
+      </div>
+    </details>
+  );
+}
+
 function ShiftSection({ experiment }: { experiment: Experiment }) {
-  const { dispatch } = useWorkspace();
+  const { state, dispatch } = useWorkspace();
+  const [streets, setStreets] = useState<string[]>([]);
   const [shift, setShift] = useState(blankShift);
   const [error, setError] = useState<string>();
   const { channel, shifts } = experiment;
+  const areaId = state.neighborhoods.find(
+    ({ id }) => id === experiment.neighborhoodId,
+  )?.mapZoneId;
+  const tracksStreets = state.streets !== undefined && channel === "flyer";
   const set = (change: Partial<Shift>) => setShift({ ...shift, ...change });
 
   function submit(event: FormEvent) {
     event.preventDefault();
     const problem =
       dateError(shift.date, experiment.startDate!) ??
-      ([shift.exposure, shift.spendCents, shift.leads, shift.payingCustomers].every(
-        (value) => value === null,
-      )
+      ([
+        shift.exposure,
+        shift.spendCents,
+        shift.leads,
+        shift.payingCustomers,
+      ].every((value) => value === null)
         ? "Enter at least one number for this shift."
         : undefined);
     setError(problem);
@@ -87,6 +153,9 @@ function ShiftSection({ experiment }: { experiment: Experiment }) {
       id: experiment.id,
       shift: { ...shift, notes: shift.notes.trim() },
     });
+    if (streets.length > 0)
+      dispatch({ type: "markStreets", ids: streets, date: shift.date });
+    setStreets([]);
     setShift(blankShift());
   }
 
@@ -133,6 +202,14 @@ function ShiftSection({ experiment }: { experiment: Experiment }) {
             onChange={(payingCustomers) => set({ payingCustomers })}
           />
         </div>
+        {tracksStreets && areaId && (
+          <ShiftStreets
+            areaId={areaId}
+            date={shift.date}
+            picked={streets}
+            onChange={setStreets}
+          />
+        )}
         <TextField
           label="Notes (optional)"
           hint="Don't include names or addresses."
@@ -181,7 +258,7 @@ function ShiftSection({ experiment }: { experiment: Experiment }) {
                     variant="quiet"
                     aria-label={`Delete the shift on ${formatDate(item.date)}`}
                     title="Delete this shift?"
-                    message={`This removes the shift you logged on ${formatDate(item.date)}.`}
+                    message={`This removes the shift you logged on ${formatDate(item.date)}.${tracksStreets ? " Streets you marked stay covered." : ""}`}
                     confirmLabel="Delete shift"
                     confirmVariant="danger"
                     onConfirm={() =>
@@ -232,7 +309,9 @@ function FinalResults({ experiment }: { experiment: Experiment }) {
   const startDate = experiment.startDate!;
 
   const [draft, setDraft] = useState(experiment.result ?? BLANK_RESULT);
-  const [unknown, setUnknown] = useState<Partial<Record<AmountKey, boolean>>>({});
+  const [unknown, setUnknown] = useState<Partial<Record<AmountKey, boolean>>>(
+    {},
+  );
   const [attribution, setAttribution] = useState<
     AttributionMethod | "unknown" | ""
   >(experiment.result?.attribution ?? "");
@@ -267,7 +346,8 @@ function FinalResults({ experiment }: { experiment: Experiment }) {
   }
 
   function fillFromShifts() {
-    const { exposure, spendCents, leads, payingCustomers } = shiftTotals(shifts);
+    const { exposure, spendCents, leads, payingCustomers } =
+      shiftTotals(shifts);
     change({
       exposure: exposure ?? draft.exposure,
       marketingSpendCents: spendCents ?? draft.marketingSpendCents,
@@ -290,7 +370,7 @@ function FinalResults({ experiment }: { experiment: Experiment }) {
       value={draft[key]}
       error={
         showErrors && isMissing(key)
-          ? "Enter a number, or tick \"I don't know\"."
+          ? 'Enter a number, or tick "I don\'t know".'
           : undefined
       }
       onChange={(value) => change({ [key]: value })}
@@ -417,8 +497,8 @@ function FinalResults({ experiment }: { experiment: Experiment }) {
               {days !== null && days < MEASUREMENT_DAYS && (
                 <p className="mt-2 text-warning-text">
                   It has only run for {plural(days, "day")} of{" "}
-                  {MEASUREMENT_DAYS}. Finishing early may miss customers who sign
-                  up later.
+                  {MEASUREMENT_DAYS}. Finishing early may miss customers who
+                  sign up later.
                 </p>
               )}
               {result.payingCustomers === null && (
@@ -495,7 +575,8 @@ export function LogView({ id }: { id: string }) {
   return (
     <>
       <PageHeader title="Log results">
-        {experimentTitle(experiment)}, started {formatDate(experiment.startDate)}
+        {experimentTitle(experiment)}, started{" "}
+        {formatDate(experiment.startDate)}
       </PageHeader>
       <div className="space-y-6">
         <ShiftSection experiment={experiment} />

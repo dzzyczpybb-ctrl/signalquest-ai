@@ -32,6 +32,76 @@ test("areas can still be chosen when the map can't load", async ({ inside }) => 
   await expect(inside.getByText(/map (couldn't|didn't|can't)/i)).toBeVisible();
   await inside.getByRole("checkbox", { name: "Great Park", exact: true }).check();
   await expect(inside.getByText("4 of 34")).toBeVisible();
+  // So can streets, from their list.
+  await inside
+    .getByRole("button", { name: "See the streets in Northwood", exact: true })
+    .click();
+  await inside.getByRole("checkbox").first().check();
+  await expect(inside.getByText("1 of 243")).toBeVisible();
+});
+
+test("streets are marked from the list or the map, and remembered", async ({
+  inside,
+}) => {
+  await inside.goto("/demo/trash-can-cleaning/neighborhoods");
+  await expect(inside.getByText("Loading the map")).toBeHidden();
+  await inside
+    .getByRole("button", { name: "See the streets in Woodbridge" })
+    .click();
+  await expect(inside.getByText("0 of 314")).toBeVisible();
+  await inside.getByLabel("Find a street").fill("firwood");
+  const street = inside.getByRole("checkbox", { name: "Firwood", exact: true });
+  await street.check();
+  await expect(inside.getByText("1 of 314")).toBeVisible();
+  await expectUsable(inside);
+
+  // Streets are close together here, so one of these taps has to land on one.
+  const map = inside.locator(".maplibregl-canvas");
+  const { width, height } = (await map.boundingBox())!;
+  await expect(async () => {
+    for (const [x, y] of [
+      [0.55, 0.35],
+      [0.6, 0.6],
+      [0.45, 0.55],
+    ]) {
+      if (!(await inside.getByText("1 of 314").isVisible())) break;
+      await map.click({ position: { x: width * x, y: height * y } });
+    }
+    await expect(inside.getByText("2 of 314")).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 15_000 });
+
+  await inside.getByRole("button", { name: "All areas" }).click();
+  await expect(inside.getByText("2 of 314 streets")).toBeVisible();
+  await inside.reload();
+  await inside
+    .getByRole("button", { name: "See the streets in Woodbridge" })
+    .click();
+  await inside.getByLabel("Find a street").fill("firwood");
+  await expect(street).toBeChecked();
+  await street.uncheck();
+  await expect(inside.getByText("1 of 314")).toBeVisible();
+});
+
+test("streets can be marked while logging a shift", async ({ inside }) => {
+  const demo = "/demo/trash-can-cleaning";
+  await inside.goto(`${demo}/lab`);
+  await inside.getByRole("button", { name: /^Compare \d/ }).click();
+  // Flyers aren't expected to pay off here, so the app asks first.
+  await inside.getByRole("button", { name: /^Plan this test anyway: Flyers/ }).click();
+  await inside.getByRole("button", { name: "Plan it anyway" }).click();
+  await inside.getByRole("button", { name: "Start test", exact: true }).click();
+  await inside.getByRole("link", { name: "Log results" }).last().click();
+  await inside.getByText("Which streets did you do? (optional)").click();
+  const streets = inside.locator("details").getByRole("checkbox");
+  await streets.first().check();
+  await streets.nth(1).check();
+  await expect(inside.getByText("2 ticked")).toBeVisible();
+  await expectUsable(inside);
+  await inside.getByLabel("Homes reached").first().fill("40");
+  await inside.getByRole("button", { name: "Add shift" }).click();
+  await expect(inside.getByText("2 ticked")).toBeHidden();
+  await inside.goto(`${demo}/neighborhoods`);
+  await expect(inside.getByText(/ 2 of \d+ streets$/)).toBeVisible();
 });
 
 test("search jumps to pages and to areas on the map", async ({ inside }) => {
@@ -42,7 +112,7 @@ test("search jumps to pages and to areas on the map", async ({ inside }) => {
   await box.fill("great");
   await box.press("Enter");
   await expect(inside).toHaveURL(/\/neighborhoods$/);
-  await expect(inside.getByRole("heading", { name: "Great Park" })).toBeVisible();
+  await expect(inside.getByRole("heading", { name: "Great Park", exact: true })).toBeVisible();
 
   await inside.getByRole("button", { name: "Search", exact: true }).click();
   await box.fill("zzz");

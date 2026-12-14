@@ -25,7 +25,9 @@ const STATUS_MIX = {
 function mix(color: string, share: number, base: string): string {
   const part = (hex: string, at: number) => parseInt(hex.slice(at, at + 2), 16);
   return `rgb(${[1, 3, 5]
-    .map((at) => Math.round(part(color, at) * share + part(base, at) * (1 - share)))
+    .map((at) =>
+      Math.round(part(color, at) * share + part(base, at) * (1 - share)),
+    )
     .join()})`;
 }
 
@@ -44,7 +46,7 @@ const byStatus = <T>(values: Record<CoverageStatus, T>) =>
     values.none,
   ] as unknown as Expression<T>;
 
-const isOn = (state: "selected" | "hovered") =>
+const isOn = (state: "selected" | "hovered" | "covered") =>
   ["boolean", ["feature-state", state], false] as const;
 
 const NO_DATA = { type: "FeatureCollection" as const, features: [] };
@@ -55,20 +57,53 @@ const FONT = ["Geist", "system-ui"];
 const BOLD_FONT = ["Geist Bold", ...FONT];
 
 /** Meters, exaggerated so the differences show across a whole city. */
-const blockMeters = (scale: number) =>
-  ["*", scale, ["+", 100, ["*", 0.1, ["get", "homes"]]]] as unknown as number;
+const blockMeters = (scale: number, lift: number) => [
+  "*",
+  scale,
+  ["+", 100 + lift, ["*", 0.1, ["get", "homes"]]],
+];
+/** Blocks sink up close, so the streets can be read. */
+const sinking = (lift = 0) =>
+  [
+    "interpolate",
+    ["linear"],
+    ["zoom"],
+    11.5,
+    blockMeters(1, lift),
+    13.5,
+    blockMeters(0, lift),
+  ] as unknown as Expression<number>;
+const SEE_THROUGH = [
+  "interpolate",
+  ["linear"],
+  ["zoom"],
+  11.5,
+  0.96,
+  13.5,
+  0.3,
+] as unknown as number;
 
 export const VIEWS = {
   "3d": { pitch: 48, bearing: -24 },
   flat: { pitch: 0, bearing: 0 },
+  /** One area up close, to mark its streets. */
+  streets: { pitch: 0, bearing: 0 },
 };
 export type MapView = keyof typeof VIEWS;
 
-/** Which layers belong to only one of the two views. */
-export const VIEW_LAYERS: Record<MapView, string[]> = {
-  "3d": ["zones-3d"],
-  flat: ["zones", "zone-lines", "zone-selected"],
+/** Layers that some views hide. All others are always on. */
+export const VIEW_LAYERS: Record<string, MapView[]> = {
+  "zones-3d": ["3d"],
+  "zones-filled": ["3d"],
+  zones: ["flat"],
+  "zone-lines": ["flat", "streets"],
+  "zone-selected": ["flat", "streets"],
+  "zone-names": ["3d", "flat"],
+  "street-glow": ["streets"],
+  "street-marks": ["streets"],
 };
+export const isShownIn = (layer: string, view: MapView) =>
+  VIEW_LAYERS[layer].includes(view);
 
 export function mapStyle(view: MapView): StyleSpecification {
   const ink = token("ink");
@@ -91,8 +126,9 @@ export function mapStyle(view: MapView): StyleSpecification {
     });
   };
   const fill = ["case", isOn("hovered"), statusColor(0.12), statusColor(0)];
-  const shownIn = (layer: MapView) =>
-    ({ visibility: layer === view ? "visible" : "none" }) as const;
+  const shown = (layer: string) =>
+    ({ visibility: isShownIn(layer, view) ? "visible" : "none" }) as const;
+  const isCovered = isOn("covered");
   const kind = (value: string) =>
     ["==", ["get", "kind"], value] as ["==", ["get", string], string];
 
@@ -105,9 +141,15 @@ export function mapStyle(view: MapView): StyleSpecification {
       zones: { type: "geojson", data: NO_DATA, promoteId: "id" },
       blocks: { type: "geojson", data: NO_DATA, promoteId: "id" },
       labels: { type: "geojson", data: NO_DATA },
+      filled: { type: "geojson", data: NO_DATA },
+      streets: { type: "geojson", data: NO_DATA, promoteId: "id" },
     },
     layers: [
-      { id: "background", type: "background", paint: { "background-color": line } },
+      {
+        id: "background",
+        type: "background",
+        paint: { "background-color": line },
+      },
       {
         id: "states",
         type: "fill",
@@ -142,7 +184,7 @@ export function mapStyle(view: MapView): StyleSpecification {
         type: "fill",
         source: "zones",
         minzoom: 8,
-        layout: shownIn("flat"),
+        layout: shown("zones"),
         paint: {
           "fill-color": fill as unknown as Expression<string>,
           // Lets parks and lakes show through.
@@ -169,7 +211,17 @@ export function mapStyle(view: MapView): StyleSpecification {
         layout: { "line-cap": "round", "line-join": "round" },
         paint: {
           "line-color": surface,
-          "line-width": ["interpolate", ["linear"], ["zoom"], 9, 0.6, 12, 2, 16, 9],
+          "line-width": [
+            "interpolate",
+            ["linear"],
+            ["zoom"],
+            9,
+            0.6,
+            12,
+            2,
+            16,
+            9,
+          ],
         },
       },
       {
@@ -182,7 +234,17 @@ export function mapStyle(view: MapView): StyleSpecification {
         paint: {
           "line-color": muted,
           "line-opacity": 0.45,
-          "line-width": ["interpolate", ["linear"], ["zoom"], 8, 0.8, 12, 2.5, 16, 8],
+          "line-width": [
+            "interpolate",
+            ["linear"],
+            ["zoom"],
+            8,
+            0.8,
+            12,
+            2.5,
+            16,
+            8,
+          ],
         },
       },
       {
@@ -190,7 +252,7 @@ export function mapStyle(view: MapView): StyleSpecification {
         type: "line",
         source: "zones",
         minzoom: 8,
-        layout: shownIn("flat"),
+        layout: shown("zone-lines"),
         paint: {
           "line-color": byStatus({
             none: muted,
@@ -198,8 +260,18 @@ export function mapStyle(view: MapView): StyleSpecification {
             testing: signal,
             marketed: signal,
           }),
-          "line-opacity": byStatus({ none: 0.45, chosen: 1, testing: 1, marketed: 1 }),
-          "line-width": byStatus({ none: 0.8, chosen: 2, testing: 2, marketed: 2 }),
+          "line-opacity": byStatus({
+            none: 0.45,
+            chosen: 1,
+            testing: 1,
+            marketed: 1,
+          }),
+          "line-width": byStatus({
+            none: 0.8,
+            chosen: 2,
+            testing: 2,
+            marketed: 2,
+          }),
         },
       },
       {
@@ -207,11 +279,16 @@ export function mapStyle(view: MapView): StyleSpecification {
         type: "line",
         source: "zones",
         minzoom: 8,
-        layout: shownIn("flat"),
+        layout: shown("zone-selected"),
         paint: {
           "line-color": ink,
           "line-width": 3.5,
-          "line-opacity": ["case", isOn("selected"), 1, 0] as unknown as Expression<number>,
+          "line-opacity": [
+            "case",
+            isOn("selected"),
+            1,
+            0,
+          ] as unknown as Expression<number>,
         },
       },
       {
@@ -219,7 +296,7 @@ export function mapStyle(view: MapView): StyleSpecification {
         type: "fill-extrusion",
         source: "blocks",
         minzoom: 8,
-        layout: shownIn("3d"),
+        layout: shown("zones-3d"),
         paint: {
           "fill-extrusion-color": [
             "case",
@@ -227,24 +304,68 @@ export function mapStyle(view: MapView): StyleSpecification {
             mix(ink, 0.75, surface),
             fill,
           ] as unknown as Expression<string>,
-          // Blocks sink and turn see-through up close, so the streets can be read.
-          "fill-extrusion-height": [
+          "fill-extrusion-height": sinking(),
+          "fill-extrusion-opacity": SEE_THROUGH,
+        },
+      },
+      {
+        // A little taller than the block, so it lies on top of it.
+        id: "zones-filled",
+        type: "fill-extrusion",
+        source: "filled",
+        minzoom: 8,
+        layout: shown("zones-filled"),
+        paint: {
+          "fill-extrusion-color": token("covered"),
+          "fill-extrusion-height": sinking(40),
+          "fill-extrusion-opacity": SEE_THROUGH,
+        },
+      },
+      {
+        id: "street-glow",
+        type: "line",
+        source: "streets",
+        layout: { ...shown("street-glow"), "line-cap": "round" },
+        paint: {
+          "line-color": token("covered"),
+          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 8, 16, 26],
+          "line-blur": ["interpolate", ["linear"], ["zoom"], 12, 6, 16, 18],
+          "line-opacity": [
+            "case",
+            isCovered,
+            0.45,
+            0,
+          ] as unknown as Expression<number>,
+        },
+      },
+      {
+        id: "street-marks",
+        type: "line",
+        source: "streets",
+        layout: {
+          ...shown("street-marks"),
+          "line-cap": "round",
+          "line-join": "round",
+        },
+        paint: {
+          "line-color": [
+            "case",
+            isCovered,
+            token("covered"),
+            isOn("hovered"),
+            ink,
+            mix(muted, 0.5, surface),
+          ] as unknown as Expression<string>,
+          "line-width": [
             "interpolate",
             ["linear"],
             ["zoom"],
-            11.5,
-            blockMeters(1),
-            13.5,
-            blockMeters(0),
-          ],
-          "fill-extrusion-opacity": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            11.5,
-            0.96,
-            13.5,
-            0.3,
+            12,
+            2,
+            14,
+            4,
+            17,
+            12,
           ],
         },
       },
@@ -253,14 +374,22 @@ export function mapStyle(view: MapView): StyleSpecification {
         type: "symbol",
         source: "base",
         minzoom: 13.5,
-        filter: ["all", ["==", ["geometry-type"], "LineString"], ["has", "name"]],
+        filter: [
+          "all",
+          ["==", ["geometry-type"], "LineString"],
+          ["has", "name"],
+        ],
         layout: {
           "symbol-placement": "line",
           "text-field": ["get", "name"],
           "text-font": FONT,
           "text-size": 12,
         },
-        paint: { "text-color": muted, "text-halo-color": surface, "text-halo-width": 1.5 },
+        paint: {
+          "text-color": muted,
+          "text-halo-color": surface,
+          "text-halo-width": 1.5,
+        },
       },
       {
         id: "zone-names",
@@ -268,6 +397,7 @@ export function mapStyle(view: MapView): StyleSpecification {
         source: "labels",
         minzoom: 10,
         layout: {
+          ...shown("zone-names"),
           "text-field": ["get", "label"],
           "text-font": BOLD_FONT,
           "text-size": ["interpolate", ["linear"], ["zoom"], 10, 12, 13, 15],
@@ -276,7 +406,11 @@ export function mapStyle(view: MapView): StyleSpecification {
           "symbol-sort-key": ["get", "order"],
           "text-padding": 4,
         },
-        paint: { "text-color": ink, "text-halo-color": surface, "text-halo-width": 1.8 },
+        paint: {
+          "text-color": ink,
+          "text-halo-color": surface,
+          "text-halo-width": 1.8,
+        },
       },
       {
         id: "state-names",
@@ -284,8 +418,16 @@ export function mapStyle(view: MapView): StyleSpecification {
         source: "states",
         minzoom: 3,
         maxzoom: 7,
-        layout: { "text-field": ["get", "name"], "text-font": FONT, "text-size": 12 },
-        paint: { "text-color": muted, "text-halo-color": canvas, "text-halo-width": 1.5 },
+        layout: {
+          "text-field": ["get", "name"],
+          "text-font": FONT,
+          "text-size": 12,
+        },
+        paint: {
+          "text-color": muted,
+          "text-halo-color": canvas,
+          "text-halo-width": 1.5,
+        },
       },
     ],
   };

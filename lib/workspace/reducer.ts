@@ -27,6 +27,11 @@ export type WorkspaceAction =
   | { type: "saveShift"; id: string; shift: Shift }
   | { type: "removeShift"; id: string; shiftId: string }
   | { type: "saveDraftResult"; id: string; result: ExperimentResult }
+  /**
+   * Marks streets as covered on a day, or clears them when `date` is null. A
+   * street covered twice keeps the later day.
+   */
+  | { type: "markStreets"; ids: string[]; date: string | null }
   | {
       type: "completeExperiment";
       id: string;
@@ -169,6 +174,23 @@ export function workspaceReducer(
       return changeExperiment(state, action.id, ["running"], () => ({
         result: { ...action.result, status: "draft" },
       }));
+
+    case "markStreets": {
+      const { ids, date } = action;
+      if (!state.streets || ids.length === 0) return state;
+      const days = new Map(
+        state.streets.map((street) => [street.id, street.date]),
+      );
+      for (const id of ids) {
+        const before = days.get(id);
+        if (!date) days.delete(id);
+        else if (!before || before < date) days.set(id, date);
+      }
+      return {
+        ...state,
+        streets: Array.from(days, ([id, date]) => ({ id, date })),
+      };
+    }
 
     case "completeExperiment": {
       const { startDate } =

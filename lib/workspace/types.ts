@@ -141,6 +141,13 @@ export const experimentSchema = z.object({
   result: resultSchema.nullable(),
 });
 
+/** A street the owner marketed on. Never who lives there or who signed up. */
+export const coveredStreetSchema = z.object({
+  /** An area on the map and a street in it, from public/map/streets. */
+  id: z.string().min(1).max(200),
+  date: isoDate,
+});
+
 export const workspaceSchema = z.object({
   version: z.literal(1),
   business: businessSchema,
@@ -148,6 +155,8 @@ export const workspaceSchema = z.object({
   candidates: z.array(labCandidateSchema),
   comparison: comparisonSchema.nullable(),
   experiments: z.array(experimentSchema),
+  /** Left out where streets can't be tracked yet, which is in real accounts. */
+  streets: z.array(coveredStreetSchema).optional(),
 });
 
 export type Business = z.infer<typeof businessSchema>;
@@ -157,4 +166,5 @@ export type Comparison = z.infer<typeof comparisonSchema>;
 export type Shift = z.infer<typeof shiftSchema>;
 export type ExperimentResult = z.infer<typeof resultSchema>;
 export type Experiment = z.infer<typeof experimentSchema>;
+export type CoveredStreet = z.infer<typeof coveredStreetSchema>;
 export type Workspace = z.infer<typeof workspaceSchema>;

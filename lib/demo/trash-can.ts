@@ -77,4 +77,5 @@ export const trashCanSeed: Workspace = {
   ],
   comparison: null,
   experiments: [],
+  streets: [],
 };
