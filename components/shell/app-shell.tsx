@@ -1,39 +1,33 @@
 "use client";
 
 import {
+  ChartLine,
   ClipboardPen,
-  FlaskConical,
-  History,
   LayoutDashboard,
   MapPinned,
+  Scale,
   Settings,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button";
+import type { Workspace } from "@/lib/workspace/types";
+import { Logo } from "./logo";
+import { LookSwitch } from "./look";
+import { QuickSearch } from "./quick-search";
 
 const NAV = [
   { path: "", label: "Dashboard", short: "Home", icon: LayoutDashboard },
-  {
-    path: "/neighborhoods",
-    label: "Neighborhood Explorer",
-    short: "Areas",
-    icon: MapPinned,
-  },
-  { path: "/lab", label: "Experiment Lab", short: "Lab", icon: FlaskConical },
-  {
-    path: "/history",
-    label: "Results & History",
-    short: "Results",
-    icon: History,
-  },
+  { path: "/neighborhoods", label: "Areas", short: "Areas", icon: MapPinned },
+  { path: "/lab", label: "Compare tests", short: "Compare", icon: Scale },
+  { path: "/history", label: "Results", short: "Results", icon: ChartLine },
   { path: "/settings", label: "Settings", short: "Settings", icon: Settings },
 ];
 
 function currentPath(pathname: string, basePath: string): string {
   const path = pathname.slice(basePath.length);
-  // A recommendation is the result of a comparison in the lab.
+  // A recommendation is the result of comparing tests.
   if (path.startsWith("/recommendation")) return "/lab";
   if (path.startsWith("/experiments")) return "/history";
   return path;
@@ -56,7 +50,7 @@ function SideLinks({
             className={`flex min-h-11 items-center gap-3 rounded-button px-3 ${
               current === path
                 ? "bg-signal-soft font-semibold text-signal"
-                : "text-muted hover:bg-canvas hover:text-ink"
+                : "font-medium text-muted hover:bg-canvas hover:text-ink"
             }`}
           >
             <Icon aria-hidden className="size-5 shrink-0" />
@@ -108,7 +102,9 @@ function WithCurrentPath({
   basePath: string;
   links: typeof SideLinks;
 }) {
-  return <Links basePath={basePath} current={currentPath(usePathname(), basePath)} />;
+  return (
+    <Links basePath={basePath} current={currentPath(usePathname(), basePath)} />
+  );
 }
 
 function NavLinks({
@@ -129,6 +125,7 @@ export function AppShell({
   basePath,
   footer,
   logHref,
+  workspace,
   children,
 }: {
   basePath: string;
@@ -136,23 +133,25 @@ export function AppShell({
   footer: ReactNode;
   /** Where to log results for the running experiment, if there is one. */
   logHref?: string;
+  /** What search looks through. Left out while the workspace is loading. */
+  workspace?: Workspace;
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-h-dvh flex-1 flex-col lg:flex-row">
+    <div className="flex min-h-dvh flex-1 flex-col lg:flex-row print:block">
       <a
         href="#main"
-        className="sr-only z-50 rounded-button bg-signal px-4 py-3 text-white focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+        className="sr-only z-50 rounded-button bg-signal px-4 py-3 text-surface focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
       >
         Skip to main content
       </a>
 
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-surface p-4 lg:flex">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-surface p-3 lg:flex print:hidden">
         <Link
           href="/"
-          className="flex min-h-11 items-center rounded-button px-3 text-section font-semibold text-signal"
+          className="flex min-h-11 items-center rounded-button px-3 pt-1"
         >
-          SignalQuest AI
+          <Logo />
         </Link>
         <nav aria-label="Main" className="mt-4 flex-1">
           <NavLinks basePath={basePath} links={SideLinks} />
@@ -160,29 +159,44 @@ export function AppShell({
         <div className="border-t border-line px-3 pt-4">{footer}</div>
       </aside>
 
-      <header className="flex min-h-14 items-center justify-between gap-3 border-b border-line bg-surface px-4 lg:hidden">
-        <Link href="/" className="py-3 font-semibold text-signal">
-          SignalQuest AI
-        </Link>
-        {logHref && (
-          <ButtonLink href={logHref} className="my-1">
-            <ClipboardPen aria-hidden className="size-4" />
-            Log results
-          </ButtonLink>
-        )}
-      </header>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex min-h-16 items-center gap-2 border-b border-line bg-surface px-4 sm:px-6 lg:px-8 print:hidden">
+          <Link
+            href="/"
+            className="mr-auto flex min-h-11 items-center rounded-button lg:hidden"
+          >
+            <Logo compact={logHref !== undefined} />
+          </Link>
+          {workspace && (
+            <QuickSearch
+              workspace={workspace}
+              basePath={basePath}
+              pages={NAV}
+            />
+          )}
+          <div className="flex items-center gap-2 lg:ml-auto">
+            {logHref && (
+              <ButtonLink href={logHref}>
+                <ClipboardPen aria-hidden className="size-4" />
+                Log results
+              </ButtonLink>
+            )}
+            <LookSwitch />
+          </div>
+        </header>
 
-      <main
-        id="main"
-        tabIndex={-1}
-        className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 pt-6 pb-28 outline-none sm:px-6 lg:px-8 lg:pb-12"
-      >
-        {children}
-      </main>
+        <main
+          id="main"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-4 pt-6 pb-28 outline-none sm:px-6 lg:px-8 lg:pt-8 lg:pb-12 print:p-0"
+        >
+          {children}
+        </main>
+      </div>
 
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
       >
         <NavLinks basePath={basePath} links={BottomLinks} />
       </nav>

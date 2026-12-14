@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { DeleteAccount } from "@/components/account/delete-account";
 import { SignOutButton } from "@/components/account/sign-out-button";
 import { WelcomeForm } from "@/components/account/welcome-form";
+import { Logo } from "@/components/shell/logo";
+import { LookSwitch } from "@/components/shell/look";
 import { PageSkeleton } from "@/components/ui/display";
 import { getUser } from "@/lib/dal/session";
 import { loadWorkspace } from "@/lib/dal/workspace";
@@ -15,8 +17,10 @@ async function Welcome() {
   if (await loadWorkspace()) redirect("/app");
   return (
     <>
-      <div className="rounded-card border border-line bg-surface p-4 sm:p-6">
-        <h1 className="text-title font-semibold">Tell us about your business</h1>
+      <div className="rounded-card border border-line bg-surface p-5 sm:p-8">
+        <h1 className="text-title font-semibold">
+          Tell us about your business
+        </h1>
         <p className="mt-1 mb-6 text-muted">
           Next, you&apos;ll add your prices, costs and budget.
         </p>
@@ -40,6 +44,10 @@ async function Welcome() {
 export default function Page() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-10">
+      <div className="mb-4 flex items-center justify-between gap-4">
+        <Logo />
+        <LookSwitch />
+      </div>
       <Suspense fallback={<PageSkeleton />}>
         <Welcome />
       </Suspense>

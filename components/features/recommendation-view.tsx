@@ -25,6 +25,8 @@ import {
   comparisonIsStale,
   retentionOf,
 } from "@/lib/workspace/selectors";
+import { RankedBars } from "./ranked-bars";
+import { WhatIfPanel } from "./what-if-panel";
 import { Projections, ShortTermDetails } from "./evaluation-details";
 
 /** The longest projection that makes money in the likely case, if any does. */
@@ -116,10 +118,10 @@ export function RecommendationView() {
               : "Nothing to recommend yet"
           }
           action={
-            <ButtonLink href={`${basePath}/lab`}>Open Experiment Lab</ButtonLink>
+            <ButtonLink href={`${basePath}/lab`}>Compare tests</ButtonLink>
           }
         >
-          Fill in your tests in the Experiment Lab, then compare them.
+          Fill in your tests, then compare them.
         </EmptyState>
       </>
     );
@@ -289,8 +291,32 @@ export function RecommendationView() {
         {ranked.length > 0 && (
           <section aria-labelledby="ranked-title">
             <SectionTitle id="ranked-title">
-              {ranked.length > 1 ? "How the tests compare" : "The details"}
+              {ranked.length > 1 ? "How the tests compare" : "The likely range"}
             </SectionTitle>
+            <Card as="div" className="mt-4">
+              <p className="mb-3 text-muted">
+                Estimated result over the first 30 days, after costs.
+              </p>
+              <RankedBars
+                items={ranked}
+                titleOf={({ rank, candidate }) =>
+                  `${rank}. ${titleOf(candidate)}`
+                }
+              />
+            </Card>
+          </section>
+        )}
+
+        <WhatIfPanel
+          key={comparison.createdAt}
+          comparison={comparison}
+          firstId={(best ?? ranked[0] ?? excluded[0]).candidate.id}
+          titleOf={titleOf}
+        />
+
+        {ranked.length > 0 && (
+          <section aria-labelledby="details-title">
+            <SectionTitle id="details-title">The details</SectionTitle>
             <ol className="mt-4 space-y-4">
               {ranked.map((item) => (
                 <Card as="li" key={item.candidate.id}>
@@ -298,14 +324,15 @@ export function RecommendationView() {
                     <h3 className="text-section font-semibold">
                       {item.rank}. {titleOf(item.candidate)}
                     </h3>
-                    {item === best && <Badge tone="teal">Recommended</Badge>}
+                    {item === best && <Badge tone="accent">Recommended</Badge>}
                     {item === evidence && (
                       <Badge tone="gold">Cheapest way to learn</Badge>
                     )}
                   </div>
                   <p className="mt-1 text-muted">
                     {formatCents(item.candidate.marketingSpendCents)} marketing
-                    and {formatCents(item.candidate.extraCostsCents)} extra costs
+                    and {formatCents(item.candidate.extraCostsCents)} extra
+                    costs
                   </p>
                   {item.warnings.map((warning) => (
                     <p key={warning} className="mt-2 text-warning-text">
@@ -357,7 +384,8 @@ export function RecommendationView() {
           <SectionTitle id="basis-title">What this is based on</SectionTitle>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-muted">
             <li>
-              Your own estimates, prices and costs. No outside research was used.
+              Your own estimates, prices and costs. No outside research was
+              used.
             </li>
             <li>
               The ranking uses the first 30 days: the likely result first, then

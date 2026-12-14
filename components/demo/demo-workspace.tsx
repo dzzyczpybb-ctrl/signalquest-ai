@@ -76,6 +76,7 @@ export function DemoWorkspaceProvider({
   return (
     <AppShell
       basePath={basePath}
+      workspace={snapshot?.workspace}
       logHref={
         active?.status === "running"
           ? `${basePath}/experiments/${active.id}/log`

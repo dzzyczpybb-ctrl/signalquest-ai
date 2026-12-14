@@ -44,11 +44,11 @@ export function SectionTitle({
   );
 }
 
-type Tone = "neutral" | "teal" | "gold" | "danger";
+type Tone = "neutral" | "accent" | "gold" | "danger";
 
 const BADGE_TONES: Record<Tone, string> = {
   neutral: "border-line bg-canvas text-muted",
-  teal: "border-signal-soft bg-signal-soft text-signal",
+  accent: "border-signal-soft bg-signal-soft text-signal",
   gold: "border-gold bg-surface text-warning-text",
   danger: "border-danger bg-surface text-danger-text",
 };
@@ -147,7 +147,7 @@ export function Stat({
 }) {
   return (
     <div>
-      <dt className="text-muted">{label}</dt>
+      <dt className="text-sm text-muted">{label}</dt>
       <dd>
         <span className="text-section font-semibold">{value}</span>
         {note && <span className="block text-sm text-muted">{note}</span>}

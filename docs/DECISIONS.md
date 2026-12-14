@@ -61,6 +61,9 @@ Status: **Accepted** (founder approved) · **Pending mentor review** (built as a
 | T23 | 2026-12-13 | Not done yet: passing each visitor's address to Supabase. Until then its shared limit (about 150 sign-ins and session refreshes per 5 minutes, 30 at once) covers all users together. | Fine for a few testers behind the code. Turn on [IP address forwarding](https://supabase.com/docs/guides/auth/rate-limits) before a pilot. | Pending founder confirmation |
 | T24 | 2026-12-13 | Pages may load things only from this site, but scripts written inside a page are allowed (`'unsafe-inline'`). | The stricter rule needs every page built fresh for every visit, which Next.js says doesn't work with its pre-built pages. React escapes everything owners type, sessions can't be read by scripts, and nothing can be sent to another site. Look again before a public launch. | Pending founder confirmation |
 | T25 | 2026-12-13 | Added Playwright (free, developer only) to test the finished build in the Chrome and Safari engines. | Founder approved. | Accepted |
+| T26 | 2026-12-13 | New look: white and gray with one blue accent (`#2451e6`), plus dark mode. This replaces the teal palette and the light-only rule in the v0.6 visual design. Screens are now called Areas, Compare tests and Results. | The founder found the green look like a game and asked for something a major company would ship. Approved from `docs/mockups/company-look.html`. | Accepted |
+| T27 | 2026-12-13 | The what-if sliders run the same engine and limits as a real comparison, save nothing, and move the low and high cases along with the likely one. | One set of rules, so the sliders can never disagree with a recommendation. | Accepted |
+| T28 | 2026-12-13 | Block height on the 3D maps shows 2020 home counts and is exaggerated so differences can be seen. The maps always say that taller means more homes. | It's a picture of size, not a score or a recommendation. | Accepted |
 
 ## External services
 

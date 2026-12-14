@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { HistoryView } from "@/components/features/history-view";
 
-export const metadata: Metadata = { title: "Results & History" };
+export const metadata: Metadata = { title: "Results" };
 
 // The demo shows a skeleton until it has read this browser's saved data.
 export const instant = false;

@@ -136,6 +136,7 @@ export function AccountWorkspaceProvider({
   return (
     <AppShell
       basePath={BASE_PATH}
+      workspace={workspace}
       logHref={
         active?.status === "running"
           ? `${BASE_PATH}/experiments/${active.id}/log`

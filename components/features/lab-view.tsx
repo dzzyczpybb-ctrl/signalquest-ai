@@ -379,7 +379,7 @@ export function LabView() {
 
   return (
     <>
-      <PageHeader title="Experiment Lab">
+      <PageHeader title="Compare tests">
         Describe up to {maxCandidates} small tests. We&apos;ll check them
         against your limits and rank them.
       </PageHeader>
@@ -412,7 +412,7 @@ export function LabView() {
               href={`${basePath}/neighborhoods`}
               className="text-signal underline underline-offset-4"
             >
-              Go to Neighborhood Explorer
+              Go to Areas
             </Link>
           </Alert>
         )}

@@ -6,9 +6,27 @@ import type { CoverageStatus } from "@/lib/map/coverage";
 
 /** The map draws on a canvas, so brand colors are read from the page's tokens. */
 function token(name: string): string {
-  return getComputedStyle(document.documentElement)
+  const color = getComputedStyle(document.documentElement)
     .getPropertyValue(`--color-${name}`)
     .trim();
+  // The build shortens #ffffff to #fff.
+  return /^#.{3}$/.test(color) ? color.replace(/[^#]/g, "$&$&") : color;
+}
+
+/** The same shares as `status-fill` in app/globals.css. */
+const STATUS_MIX = {
+  none: ["muted", 0.16],
+  chosen: ["signal", 0.3],
+  marketed: ["signal", 0.58],
+  testing: ["signal", 0.92],
+} as const;
+
+/** Blends two #rrggbb colors, as CSS color-mix does. */
+function mix(color: string, share: number, base: string): string {
+  const part = (hex: string, at: number) => parseInt(hex.slice(at, at + 2), 16);
+  return `rgb(${[1, 3, 5]
+    .map((at) => Math.round(part(color, at) * share + part(base, at) * (1 - share)))
+    .join()})`;
 }
 
 type Expression<T> = DataDrivenPropertyValueSpecification<T>;
@@ -36,7 +54,23 @@ const FONT = ["Geist", "system-ui"];
 // The map reads the weight from the first name, then uses the first font it finds.
 const BOLD_FONT = ["Geist Bold", ...FONT];
 
-export function mapStyle(): StyleSpecification {
+/** Meters, exaggerated so the differences show across a whole city. */
+const blockMeters = (scale: number) =>
+  ["*", scale, ["+", 100, ["*", 0.1, ["get", "homes"]]]] as unknown as number;
+
+export const VIEWS = {
+  "3d": { pitch: 48, bearing: -24 },
+  flat: { pitch: 0, bearing: 0 },
+};
+export type MapView = keyof typeof VIEWS;
+
+/** Which layers belong to only one of the two views. */
+export const VIEW_LAYERS: Record<MapView, string[]> = {
+  "3d": ["zones-3d"],
+  flat: ["zones", "zone-lines", "zone-selected"],
+};
+
+export function mapStyle(view: MapView): StyleSpecification {
   const ink = token("ink");
   const muted = token("muted");
   const line = token("line");
@@ -44,15 +78,32 @@ export function mapStyle(): StyleSpecification {
   const surface = token("surface");
   const signal = token("signal");
   const soft = token("signal-soft");
+  const statusColor = (lift: number) => {
+    const of = (status: CoverageStatus) => {
+      const [name, share] = STATUS_MIX[status];
+      return mix(token(name), Math.min(share + lift, 1), surface);
+    };
+    return byStatus({
+      none: of("none"),
+      chosen: of("chosen"),
+      marketed: of("marketed"),
+      testing: of("testing"),
+    });
+  };
+  const fill = ["case", isOn("hovered"), statusColor(0.12), statusColor(0)];
+  const shownIn = (layer: MapView) =>
+    ({ visibility: layer === view ? "visible" : "none" }) as const;
   const kind = (value: string) =>
     ["==", ["get", "kind"], value] as ["==", ["get", string], string];
 
   return {
     version: 8,
+    light: { anchor: "viewport", intensity: 0.4, position: [1.2, 250, 20] },
     sources: {
       states: { type: "geojson", data: "/map/us-states.geojson" },
       base: { type: "geojson", data: "/map/irvine-base.geojson" },
       zones: { type: "geojson", data: NO_DATA, promoteId: "id" },
+      blocks: { type: "geojson", data: NO_DATA, promoteId: "id" },
       labels: { type: "geojson", data: NO_DATA },
     },
     layers: [
@@ -91,18 +142,11 @@ export function mapStyle(): StyleSpecification {
         type: "fill",
         source: "zones",
         minzoom: 8,
+        layout: shownIn("flat"),
         paint: {
-          "fill-color": byStatus({
-            none: muted,
-            chosen: signal,
-            testing: signal,
-            marketed: signal,
-          }),
-          "fill-opacity": [
-            "+",
-            byStatus({ none: 0.08, chosen: 0.15, testing: 0.32, marketed: 0.55 }),
-            ["case", isOn("hovered"), 0.1, 0],
-          ] as unknown as Expression<number>,
+          "fill-color": fill as unknown as Expression<string>,
+          // Lets parks and lakes show through.
+          "fill-opacity": 0.85,
         },
       },
       {
@@ -146,6 +190,7 @@ export function mapStyle(): StyleSpecification {
         type: "line",
         source: "zones",
         minzoom: 8,
+        layout: shownIn("flat"),
         paint: {
           "line-color": byStatus({
             none: muted,
@@ -162,10 +207,45 @@ export function mapStyle(): StyleSpecification {
         type: "line",
         source: "zones",
         minzoom: 8,
+        layout: shownIn("flat"),
         paint: {
           "line-color": ink,
           "line-width": 3.5,
           "line-opacity": ["case", isOn("selected"), 1, 0] as unknown as Expression<number>,
+        },
+      },
+      {
+        id: "zones-3d",
+        type: "fill-extrusion",
+        source: "blocks",
+        minzoom: 8,
+        layout: shownIn("3d"),
+        paint: {
+          "fill-extrusion-color": [
+            "case",
+            isOn("selected"),
+            mix(ink, 0.75, surface),
+            fill,
+          ] as unknown as Expression<string>,
+          // Blocks sink and turn see-through up close, so the streets can be read.
+          "fill-extrusion-height": [
+            "interpolate",
+            ["linear"],
+            ["zoom"],
+            11.5,
+            blockMeters(1),
+            13.5,
+            blockMeters(0),
+          ],
+          "fill-extrusion-opacity": [
+            "interpolate",
+            ["linear"],
+            ["zoom"],
+            11.5,
+            0.96,
+            13.5,
+            0.3,
+          ],
         },
       },
       {

@@ -2,9 +2,12 @@
 
 **Last updated:** 2026-12-13
 
-**Now:** Phase 4 is in progress. The Irvine map and the security work are built and tested. Nothing is online.
+**Now:** Phase 4 is in progress. The Irvine map, the security work and the new look (redesign step 1) are built and tested. Nothing is online. The new look is on branch `redesign-step-1`, not yet merged into `main`.
 
-**Next step:** ask the founder whether to put the preview online. **On 2026-12-13 they said "not yet" and took a break, so deploying is not approved.**
+**Next step:** the founder looks at the new design. Then, each only after a yes:
+- Merge `redesign-step-1` into `main`.
+- Put the preview online. **On 2026-12-13 they said "not yet", so deploying is not approved.** Run the dry run again first, because the new look added files.
+- Redesign step 2: a flyer studio. Step 3: drop routes and QR scan counts, which need database changes.
 
 Already done on Vercel (checked 2026-12-13, nothing uploaded):
 - Free Hobby account, team `si-gnalquestai`, empty project `signalquest-preview`. AI training is off.
@@ -20,7 +23,25 @@ After a yes:
 
 ## Phase 4: so far
 
-- Neighborhood Explorer has an interactive map: 34 Irvine neighborhoods with real 2020 home counts, real streets, and a view of the whole USA. The list beside it has the same choices.
+### New look (redesign step 1)
+
+Approved from `docs/mockups/company-look.html`. Rules are in `CLAUDE.md`, decisions in T26 to T28.
+
+- Every screen: blue and white look, dark mode, new logo, quick search (Cmd or Ctrl and K), bottom bar on phones.
+- Dashboard: what's happening now, progress bars, 3D map or results chart, headline numbers, next steps.
+- Areas: the street map is 3D, with a flat view. Search results open an area on it.
+- Recommendation: all tests on one scale, and sliders for trying other numbers.
+- Results: running total, cost per new customer, a table, and a one-page printed report.
+- `lib/workspace/totals.ts` and `what-if.ts` hold the new sums. The engine itself didn't change.
+- `scripts/build-irvine-blocks.py` makes the 3D shapes. Run it after `build-irvine-map.py`.
+
+Checks run on 2026-12-13: `npm test` 232 passed, `npm run test:isolation` 52, `npm run test:e2e` 54, lint, types and build clean. Text contrast is at least 4.5 to 1 in both modes. Demo screens were looked at at 375, 768 and 1280px, with no sideways scrolling. The report fits one page with four tests; longer histories run onto more.
+
+Not tested: a real phone, a real printer, or a screen reader.
+
+### Map
+
+- The Areas page has an interactive map: 34 Irvine neighborhoods with real 2020 home counts, real streets, and a view of the whole USA. The list beside it has the same choices.
 - Shading and words show each area as not chosen, chosen, being tested or marketed. `lib/map/coverage.ts` works this out from logged tests.
 - `scripts/build-irvine-map.py` rebuilds the data files in `public/map/` and `lib/map/irvine-zones.json`. Sources and terms are in `docs/DECISIONS.md`.
 - `components/map/` draws the map with `maplibre-gl`. A content security policy must allow its worker file.

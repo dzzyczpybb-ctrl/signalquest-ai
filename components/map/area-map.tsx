@@ -9,38 +9,69 @@ import { Alert } from "@/components/ui/display";
 import { STATUS_ON_MAP } from "@/lib/labels";
 import type { ZoneCoverage } from "@/lib/map/coverage";
 import { irvine } from "@/lib/map/irvine";
-import { mapStyle } from "./map-style";
+import { VIEWS, VIEW_LAYERS, mapStyle, type MapView } from "./map-style";
 
 const [west, south, east, north] = irvine.bounds;
 const IRVINE: [number, number, number, number] = [west, south, east, north];
+/** The same areas twice: exact edges for the flat map, slightly smaller for 3D. */
+const AREA_SOURCES = ["zones", "blocks"] as const;
+type Shapes = Record<(typeof AREA_SOURCES)[number], FeatureCollection>;
 /** The lower 48 states. Alaska and Hawaii are a short drag away. */
 const USA: [number, number, number, number] = [-125, 24.4, -66.9, 49.4];
 const FIT = { padding: 16 };
+/** Turned sideways, the city leaves the corners empty, so it can come closer. */
+const fitIrvine = (view: MapView, width: number) => ({
+  padding: view === "3d" ? -Math.max(width - 240, 0) / 5 : 16,
+  ...VIEWS[view],
+});
 
 const CREDIT =
   '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · U.S. Census Bureau';
+
+async function loadShapes(name: string): Promise<FeatureCollection> {
+  const response = await fetch(`/map/irvine-${name}.geojson`);
+  if (!response.ok) throw new Error("The map areas didn't load");
+  return response.json();
+}
+
+/** Marks an area as selected or hovered in both views. */
+function setAreaState(
+  map: MapLibreMap,
+  id: string,
+  state: { selected: boolean } | { hovered: boolean },
+) {
+  for (const source of AREA_SOURCES)
+    // The map may already be gone if the visitor left the page.
+    if (map.getSource(source)) map.setFeatureState({ source, id }, state);
+}
 
 /** A small picture of the country with one working city. Reports clicks only. */
 export function AreaMap({
   coverage,
   selectedId,
   onSelect,
+  view,
+  onChangeView,
   children,
 }: {
   coverage: ZoneCoverage[];
   selectedId: string | null;
   onSelect: (zoneId: string | null) => void;
+  view: MapView;
+  onChangeView: (view: MapView) => void;
   /** Details of the selected area, shown over the bottom of the map. */
   children?: ReactNode;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
-  const [shapes, setShapes] = useState<FeatureCollection | null>(null);
+  const [shapes, setShapes] = useState<Shapes | null>(null);
   const [hasFailed, setHasFailed] = useState(false);
   const onSelectRef = useRef(onSelect);
+  const viewRef = useRef(view);
   useEffect(() => {
     onSelectRef.current = onSelect;
-  }, [onSelect]);
+    viewRef.current = view;
+  }, [onSelect, view]);
 
   useEffect(() => {
     let isGone = false;
@@ -48,22 +79,25 @@ export function AreaMap({
     let marker: Marker | undefined;
 
     async function start() {
-      const [maplibre, response] = await Promise.all([
+      const [maplibre, zones, blocks] = await Promise.all([
         import("maplibre-gl"),
-        fetch("/map/irvine-zones.geojson"),
+        ...AREA_SOURCES.map(loadShapes),
       ]);
-      if (!response.ok) throw new Error("The map areas didn't load");
-      const zones: FeatureCollection = await response.json();
       if (isGone || !container.current) return;
 
       maplibre.setWorkerUrl(
-        new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href,
+        new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url)
+          .href,
       );
       const next = new maplibre.Map({
         container: container.current,
-        style: mapStyle(),
+        style: mapStyle(viewRef.current),
+        ...VIEWS[viewRef.current],
         bounds: IRVINE,
-        fitBoundsOptions: FIT,
+        fitBoundsOptions: fitIrvine(
+          viewRef.current,
+          container.current!.clientWidth,
+        ),
         minZoom: 1.5,
         maxZoom: 17,
         // Scrolling the page past the map shouldn't zoom it.
@@ -76,18 +110,25 @@ export function AreaMap({
       made = next;
       next.touchZoomRotate.disableRotation();
       next.keyboard.disableRotation();
-      next.addControl(new maplibre.NavigationControl({ showCompass: false }), "top-right");
+      next.addControl(
+        new maplibre.NavigationControl({ showCompass: false }),
+        "top-right",
+      );
 
       const pin = document.createElement("button");
       pin.type = "button";
       pin.textContent = "Irvine";
       pin.className =
-        "min-h-11 rounded-button bg-signal px-3 font-medium text-surface";
-      pin.onclick = () => next.fitBounds(IRVINE, FIT);
-      marker = new maplibre.Marker({ element: pin, anchor: "bottom" }).setLngLat([
-        (west + east) / 2,
-        (south + north) / 2,
-      ]);
+        "min-h-11 rounded-button bg-signal px-3 font-semibold text-surface";
+      pin.onclick = () =>
+        next.fitBounds(
+          IRVINE,
+          fitIrvine(viewRef.current, container.current!.clientWidth),
+        );
+      marker = new maplibre.Marker({
+        element: pin,
+        anchor: "bottom",
+      }).setLngLat([(west + east) / 2, (south + north) / 2]);
       // The pin stands in for the city when its neighborhoods are too small to see.
       const updatePin = () => {
         if (next.getZoom() < 8) marker?.addTo(next);
@@ -98,15 +139,19 @@ export function AreaMap({
       let hovered: string | undefined;
       const hover = (id?: string) => {
         if (id === hovered) return;
-        if (hovered) next.setFeatureState({ source: "zones", id: hovered }, { hovered: false });
-        if (id) next.setFeatureState({ source: "zones", id }, { hovered: true });
+        if (hovered) setAreaState(next, hovered, { hovered: false });
+        if (id) setAreaState(next, id, { hovered: true });
         hovered = id;
         next.getCanvas().style.cursor = id ? "pointer" : "";
       };
-      next.on("mousemove", "zones", ({ features }) => hover(features?.[0]?.properties.id));
-      next.on("mouseleave", "zones", () => hover());
+      next.on("mousemove", ["zones", "zones-3d"], ({ features }) =>
+        hover(features?.[0]?.properties.id),
+      );
+      next.on("mouseleave", ["zones", "zones-3d"], () => hover());
       next.on("click", ({ point }) => {
-        const [hit] = next.queryRenderedFeatures(point, { layers: ["zones"] });
+        const [hit] = next.queryRenderedFeatures(point, {
+          layers: ["zones", "zones-3d"],
+        });
         onSelectRef.current(hit?.properties.id ?? null);
       });
       // Without this, a file that didn't arrive would say "Loading" forever.
@@ -118,7 +163,7 @@ export function AreaMap({
       next.on("load", () => {
         isReady = true;
         if (isGone) return;
-        setShapes(zones);
+        setShapes({ zones, blocks });
         setMap(next);
       });
     }
@@ -136,17 +181,22 @@ export function AreaMap({
   useEffect(() => {
     if (!map || !shapes) return;
     const byId = new Map(coverage.map((item) => [item.zone.id, item]));
-    const zones: FeatureCollection = {
-      ...shapes,
-      features: shapes.features.map((shape) => ({
-        ...shape,
-        properties: {
-          id: shape.properties!.id,
-          status: byId.get(shape.properties!.id)?.status ?? "none",
-        },
-      })),
-    };
-    map.getSource<GeoJSONSource>("zones")?.setData(zones);
+    for (const source of AREA_SOURCES)
+      map.getSource<GeoJSONSource>(source)?.setData({
+        ...shapes[source],
+        features: shapes[source].features.map((shape) => {
+          const id = shape.properties!.id;
+          const item = byId.get(id);
+          return {
+            ...shape,
+            properties: {
+              id,
+              status: item?.status ?? "none",
+              homes: item?.zone.homes ?? 0,
+            },
+          };
+        }),
+      });
     map.getSource<GeoJSONSource>("labels")?.setData({
       type: "FeatureCollection",
       features: coverage.map(({ zone, status }) => ({
@@ -154,17 +204,31 @@ export function AreaMap({
         geometry: { type: "Point", coordinates: zone.center },
         properties: {
           label:
-            status === "none" ? zone.name : `${zone.name}\n${STATUS_ON_MAP[status]}`,
+            status === "none"
+              ? zone.name
+              : `${zone.name}\n${STATUS_ON_MAP[status]}`,
           order: status === "none" ? 1_000_000 - zone.homes : -zone.homes,
         },
       })),
     });
   }, [map, shapes, coverage]);
 
+  function changeView(next: MapView) {
+    onChangeView(next);
+    if (!map) return;
+    for (const kind of ["3d", "flat"] as const)
+      for (const layer of VIEW_LAYERS[kind])
+        map.setLayoutProperty(
+          layer,
+          "visibility",
+          kind === next ? "visible" : "none",
+        );
+    map.easeTo(VIEWS[next]);
+  }
+
   useEffect(() => {
     if (!map || !selectedId) return;
-    const feature = { source: "zones", id: selectedId };
-    map.setFeatureState(feature, { selected: true });
+    setAreaState(map, selectedId, { selected: true });
     const zone = irvine.zones.find(({ id }) => id === selectedId);
     if (zone) {
       // Move only if the area is out of sight or under the details card, so that
@@ -180,10 +244,7 @@ export function AreaMap({
           offset: [0, -height / 4],
         });
     }
-    return () => {
-      // The map may already be gone if the visitor left the page.
-      if (map.getSource("zones")) map.setFeatureState(feature, { selected: false });
-    };
+    return () => setAreaState(map, selectedId, { selected: false });
   }, [map, selectedId]);
 
   if (hasFailed)
@@ -224,16 +285,28 @@ export function AreaMap({
         <Button
           variant="secondary"
           disabled={!map}
-          onClick={() => map?.fitBounds(IRVINE, FIT)}
+          onClick={() =>
+            map?.fitBounds(
+              IRVINE,
+              fitIrvine(view, map.getContainer().clientWidth),
+            )
+          }
         >
           Show Irvine
         </Button>
         <Button
           variant="secondary"
           disabled={!map}
-          onClick={() => map?.fitBounds(USA, FIT)}
+          onClick={() => map?.fitBounds(USA, { ...FIT, ...VIEWS.flat })}
         >
           Show the whole USA
+        </Button>
+        <Button
+          variant="secondary"
+          disabled={!map}
+          onClick={() => changeView(view === "3d" ? "flat" : "3d")}
+        >
+          {view === "3d" ? "Flat view" : "3D view"}
         </Button>
       </div>
     </div>

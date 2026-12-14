@@ -50,7 +50,7 @@ export function ConfirmButton({
       <dialog
         ref={dialog}
         aria-labelledby={titleId}
-        className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-card border border-line bg-surface p-6 text-left text-ink backdrop:bg-ink/50"
+        className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-card border border-line bg-surface p-6 text-left text-ink backdrop:bg-black/50"
       >
         <h2 id={titleId} className="text-section font-semibold">
           {title}

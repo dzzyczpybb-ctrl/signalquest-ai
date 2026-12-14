@@ -10,8 +10,8 @@ import type { Experiment } from "@/lib/workspace/types";
 
 const STATUS = {
   planned: { icon: Clock, tone: "gold" },
-  running: { icon: Play, tone: "teal" },
-  completed: { icon: CircleCheck, tone: "teal" },
+  running: { icon: Play, tone: "accent" },
+  completed: { icon: CircleCheck, tone: "accent" },
   cancelled: { icon: Ban, tone: "neutral" },
 } as const;
 

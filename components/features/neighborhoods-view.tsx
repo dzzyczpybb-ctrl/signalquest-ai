@@ -109,7 +109,7 @@ export function NeighborhoodsView() {
 
   return (
     <>
-      <PageHeader title="Neighborhood Explorer">
+      <PageHeader title="Areas">
         Keep track of the areas you could market to, and what you&apos;ve
         learned about each one.
       </PageHeader>

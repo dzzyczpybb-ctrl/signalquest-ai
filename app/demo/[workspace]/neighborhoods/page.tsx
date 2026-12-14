@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { NeighborhoodsView } from "@/components/features/neighborhoods-view";
 
-export const metadata: Metadata = { title: "Neighborhood Explorer" };
+export const metadata: Metadata = { title: "Areas" };
 
 // The demo shows a skeleton until it has read this browser's saved data.
 export const instant = false;

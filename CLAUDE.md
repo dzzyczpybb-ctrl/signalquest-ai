@@ -33,4 +33,4 @@ If documents conflict: `DECISIONS.md`, then `PLAN.md`, then `docs/reference/`.
 - Explain decisions in plain language and challenge weak assumptions.
 
 ## Design
-Use only the tokens in `app/globals.css`: no ad-hoc colors, light theme only. Geist; text sizes `text-title` (30px), `text-section` (20px), `text-body` (15px). Buttons at least 44px high with `rounded-button` (8px); cards `rounded-card` (12px). Visible focus. Never convey meaning by color alone. Check pages at 375, 768 and 1280px.
+Approved reference: `docs/mockups/company-look.html`. White and gray with one blue accent, plus a dark mode the visitor picks (kept in the browser, never in a cookie). Use only the tokens in `app/globals.css`, and give every new color a dark value: `tests/look.test.ts` checks both. Text on an accent button is `text-surface`, not white. Geist; text sizes `text-hero` (36px), `text-title` (30px), `text-section` (20px), `text-body` (15px). Headings state the answer. Buttons at least 44px high with `rounded-button` (8px); cards `rounded-card` (12px). Visible focus. Never convey meaning by color alone. Printing is always light. Check pages at 375, 768 and 1280px, in both modes.
