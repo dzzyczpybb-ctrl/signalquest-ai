@@ -9,11 +9,14 @@ import {
   fromPlan,
   fromResult,
   fromShift,
+  fromStreet,
   toWorkspace,
 } from "@/lib/dal/rows";
 import type { Database } from "@/lib/supabase/database.types";
 import { chooseZone, coverageOf } from "@/lib/map/coverage";
 import { irvine } from "@/lib/map/irvine";
+import streetIds from "@/lib/map/irvine-street-ids.json";
+import { MOST_AT_ONCE } from "@/lib/workspace/account-store";
 import { workspaceReducer } from "@/lib/workspace/reducer";
 import { comparisonIsStale } from "@/lib/workspace/selectors";
 import type { ExperimentResult, Workspace } from "@/lib/workspace/types";
@@ -42,6 +45,9 @@ const visitor = connect(publishable);
 
 const TODAY = new Date().toISOString().slice(0, 10);
 const DENIED = "42501";
+const ALL_STREETS = Object.entries(streetIds).flatMap(([area, names]) =>
+  names.map((name) => `${area}/${name}`),
+);
 const TABLES = [
   "businesses",
   "neighborhoods",
@@ -50,6 +56,7 @@ const TABLES = [
   "experiment_shifts",
   "experiment_results",
   "sharing_consent",
+  "covered_streets",
 ] as const;
 type Table = (typeof TABLES)[number];
 
@@ -59,7 +66,9 @@ const keyOf = (table: Table) =>
     ? "experiment_id"
     : table === "sharing_consent"
       ? "business_id"
-      : "id";
+      : table === "covered_streets"
+        ? "street_id"
+        : "id";
 
 /** A harmless change to each table, to see whether it is let through. */
 const CHANGE: Record<Table, object> = {
@@ -70,6 +79,7 @@ const CHANGE: Record<Table, object> = {
   experiment_shifts: { notes: "Taken over" },
   experiment_results: { notes: "Taken over" },
   sharing_consent: { shares_anonymized_results: true },
+  covered_streets: { covered_on: "2020-01-01" },
 };
 
 /**
@@ -129,7 +139,7 @@ const read = async (db: Db, businessId: string): Promise<Workspace> =>
       db
         .from("businesses")
         .select(
-          "*, neighborhoods(*), recommendations(*), experiments(*, experiment_shifts(*), experiment_results(*))",
+          "*, street_marks, neighborhoods(*), recommendations(*), experiments(*, experiment_shifts(*), experiment_results(*))",
         )
         .eq("id", businessId)
         .single(),
@@ -150,7 +160,7 @@ const RESULT: ExperimentResult = {
 };
 
 /** Puts a running test and one row in every table, the way the app would. */
-async function setUpOwner(): Promise<Owner> {
+async function setUpOwner(streetId: string): Promise<Owner> {
   const { userId, db } = await signUp();
   const { id: businessId } = (await must(
     db.from("businesses").insert({ name: "Made-up business" }).select("id").single(),
@@ -232,6 +242,9 @@ async function setUpOwner(): Promise<Owner> {
     }),
   );
   await must(db.from("sharing_consent").insert({ business_id: businessId }));
+  await must(
+    db.from("covered_streets").insert(fromStreet(businessId, { id: streetId, date: TODAY })),
+  );
 
   return {
     userId,
@@ -247,6 +260,7 @@ async function setUpOwner(): Promise<Owner> {
       experiment_shifts: shiftId,
       experiment_results: experimentId,
       sharing_consent: businessId,
+      covered_streets: streetId,
     },
   };
 }
@@ -266,8 +280,8 @@ let a: Owner;
 let b: Owner;
 
 beforeAll(async () => {
-  a = await setUpOwner();
-  b = await setUpOwner();
+  a = await setUpOwner(ALL_STREETS[0]);
+  b = await setUpOwner(ALL_STREETS[1]);
 });
 
 afterAll(async () => {
@@ -352,6 +366,19 @@ describe("links between businesses", () => {
     expect(error).not.toBeNull();
   });
 
+  it("won't show one owner's streets to another, even when asked by name", async () => {
+    const ask = (db: Db) =>
+      (db as unknown as SupabaseClient).rpc("street_marks", { "": { id: a.businessId } });
+    for (const db of [b.db, visitor, admin]) {
+      const { data } = await ask(db);
+      expect(JSON.stringify(data ?? "")).not.toContain(ALL_STREETS[0]);
+    }
+    const { data } = await b.db.from("businesses").select("id, street_marks");
+    expect(data).toEqual([
+      { id: b.businessId, street_marks: [{ id: ALL_STREETS[1], date: TODAY }] },
+    ]);
+  });
+
   it("won't finish another owner's test", async () => {
     for (const db of [b.db, visitor, admin]) {
       const { error } = await db.rpc("complete_experiment", {
@@ -420,6 +447,41 @@ describe("rules the database keeps", () => {
     expect((await again(b.db, b.businessId)).error).toBeNull();
   });
 
+  it("stores every street in Irvine, each once, and clears them", async () => {
+    const save = (date: string) =>
+      a.db
+        .from("covered_streets")
+        .upsert(ALL_STREETS.map((id) => fromStreet(a.businessId, { id, date })));
+    await must(save(TODAY));
+    await must(save("2026-01-02"));
+    // More than the 1,000 rows the data API returns at once.
+    const { streets } = await read(a.db, a.businessId);
+    expect(streets).toHaveLength(ALL_STREETS.length);
+    expect(new Set(streets.map(({ date }) => date))).toEqual(new Set(["2026-01-02"]));
+
+    // The most the app clears in one go.
+    await must(
+      a.db
+        .from("covered_streets")
+        .delete()
+        .eq("business_id", a.businessId)
+        .in("street_id", ALL_STREETS.toSorted((x, y) => y.length - x.length).slice(0, MOST_AT_ONCE)),
+    );
+    expect((await read(a.db, a.businessId)).streets).toHaveLength(
+      ALL_STREETS.length - MOST_AT_ONCE,
+    );
+  });
+
+  it("limits how many streets there can be, and what they look like", async () => {
+    const add = (ids: string[]) =>
+      a.db
+        .from("covered_streets")
+        .insert(ids.map((id) => fromStreet(a.businessId, { id, date: TODAY })));
+    expect((await add(Array.from({ length: 2000 }, (_, i) => `made-up/${i}`))).error).not.toBeNull();
+    expect((await add(["12 Main Street, call Pat"])).error?.code).toBe("23514");
+    expect((await read(a.db, a.businessId)).streets.length).toBeLessThan(5000);
+  });
+
   it("never changes a saved forecast", async () => {
     const { error } = await run().update({ forecast: {} }).eq("id", a.experimentId);
     expect(error?.code).toBe(DENIED);
@@ -462,6 +524,7 @@ describe("deleting", () => {
   it("removes an owner's data and leaves the other's alone", async () => {
     await must(a.db.from("businesses").delete().eq("id", a.businessId));
     expect(await must(a.db.from("businesses").select("id"))).toEqual([]);
+    expect(await must(a.db.from("covered_streets").select("street_id"))).toEqual([]);
     expect((await read(b.db, b.businessId)).experiments).toHaveLength(1);
   });
 

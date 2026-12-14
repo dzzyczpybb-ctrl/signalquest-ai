@@ -36,8 +36,9 @@ export type Database = {
           recurring_share: number | null
           service_type: string
           zip: string
+          street_marks: Json | null
         }
-        ComputedFields: never
+        ComputedFields: "street_marks"
         Insert: {
           billing_cycle?: string
           budget_cents?: number | null
@@ -83,6 +84,33 @@ export type Database = {
           zip?: string
         }
         Relationships: []
+      }
+      covered_streets: {
+        Row: {
+          business_id: string
+          covered_on: string
+          street_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          covered_on: string
+          street_id: string
+        }
+        Update: {
+          business_id?: string
+          covered_on?: string
+          street_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "covered_streets_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       experiment_results: {
         Row: {
@@ -360,6 +388,12 @@ export type Database = {
       complete_experiment: {
         Args: { p_end_date: string; p_experiment_id: string; p_result: Json }
         Returns: undefined
+      }
+      street_marks: {
+        Args: { "": Database["public"]["Tables"]["businesses"]["Row"] }
+        Returns: {
+          error: true
+        } & "the function public.street_marks with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
       }
       take_attempt: {
         Args: { p_key: string; p_limit: number; p_seconds: number }

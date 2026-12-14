@@ -82,7 +82,7 @@ function ShiftStreets({
   const [isOpen, setIsOpen] = useState(false);
   const { shapes, hasFailed } = useStreets(isOpen ? areaId : null);
   const earlier = useMemo(
-    () => new Map(state.streets?.map((street) => [street.id, street.date])),
+    () => new Map(state.streets.map((street) => [street.id, street.date])),
     [state.streets],
   );
   return (
@@ -131,7 +131,6 @@ function ShiftSection({ experiment }: { experiment: Experiment }) {
   const areaId = state.neighborhoods.find(
     ({ id }) => id === experiment.neighborhoodId,
   )?.mapZoneId;
-  const tracksStreets = state.streets !== undefined && channel === "flyer";
   const set = (change: Partial<Shift>) => setShift({ ...shift, ...change });
 
   function submit(event: FormEvent) {
@@ -202,7 +201,7 @@ function ShiftSection({ experiment }: { experiment: Experiment }) {
             onChange={(payingCustomers) => set({ payingCustomers })}
           />
         </div>
-        {tracksStreets && areaId && (
+        {channel === "flyer" && areaId && (
           <ShiftStreets
             areaId={areaId}
             date={shift.date}
@@ -258,7 +257,7 @@ function ShiftSection({ experiment }: { experiment: Experiment }) {
                     variant="quiet"
                     aria-label={`Delete the shift on ${formatDate(item.date)}`}
                     title="Delete this shift?"
-                    message={`This removes the shift you logged on ${formatDate(item.date)}.${tracksStreets ? " Streets you marked stay covered." : ""}`}
+                    message={`This removes the shift you logged on ${formatDate(item.date)}.${channel === "flyer" && areaId ? " Streets you marked stay covered." : ""}`}
                     confirmLabel="Delete shift"
                     confirmVariant="danger"
                     onConfirm={() =>

@@ -5,6 +5,7 @@ Run after build-irvine-map.py, with the same Python:
 
 - public/map/streets/<area id>.geojson: the named streets in one area.
 - lib/map/irvine-streets.json: how many there are in each.
+- lib/map/irvine-street-ids.json: the streets an account may save, for the server.
 
 Freeways and main roads are left out, because few homes face them. Private drives
 inside apartment and condo complexes aren't in the map data. A street that runs
@@ -95,6 +96,8 @@ for zone_id, found in streets.items():
 
 counts = {zone_id: len(found) for zone_id, found in streets.items()}
 save(ROOT / "lib/map/irvine-streets.json", counts)
+ids = {zone_id: sorted(slug(name) for name in found) for zone_id, found in streets.items()}
+save(ROOT / "lib/map/irvine-street-ids.json", ids)
 print(f"{sum(counts.values())} streets in {len(counts)} areas")
 city = unary_union([area for _, area in zones])
 lost = {name: round(unary_union(roads).intersection(city).length / METER) for name, roads in named.items()

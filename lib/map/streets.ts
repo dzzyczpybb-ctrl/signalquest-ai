@@ -18,12 +18,8 @@ export interface StreetCount {
   total: number;
 }
 
-/** Streets covered in one area. Null where streets aren't tracked. */
-export function streetsIn(
-  { streets }: Workspace,
-  areaId: string,
-): StreetCount | null {
-  if (!streets || !totals[areaId]) return null;
+/** Streets covered in one area. */
+export function streetsIn({ streets }: Workspace, areaId: string): StreetCount {
   const covered = streets.filter(
     ({ id }) => areaOfStreet(id) === areaId,
   ).length;

@@ -50,8 +50,8 @@ export function CityBlocks({
 }: {
   /** Areas left out are drawn as not chosen. Omit it where nobody has chosen any. */
   statuses?: Record<string, CoverageStatus>;
-  /** Streets covered in each area, where those are tracked. */
-  streets?: Record<string, StreetCount | null>;
+  /** Streets covered in each area. Left out on the landing page. */
+  streets?: Record<string, StreetCount>;
   /** The area to name when the pointer isn't over another one. */
   focusId?: string | null;
   onSelect?: (zoneId: string) => void;

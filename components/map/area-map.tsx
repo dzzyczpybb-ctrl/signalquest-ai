@@ -93,7 +93,7 @@ export function AreaMap({
   onSelect: (zoneId: string | null) => void;
   view: MapView;
   onChangeView: (view: MapView) => void;
-  streets?: StreetsOnMap;
+  streets: StreetsOnMap;
   /** Details of the selected area, shown over the bottom of the map. */
   children?: ReactNode;
 }) {
@@ -103,12 +103,12 @@ export function AreaMap({
   const [hasFailed, setHasFailed] = useState(false);
   const onSelectRef = useRef(onSelect);
   const viewRef = useRef(view);
-  const onToggleStreetRef = useRef(streets?.onToggle);
+  const onToggleStreetRef = useRef(streets.onToggle);
   /** The street under the pointer, or the last one tapped. */
   const [pointedId, setPointedId] = useState<string | null>(null);
   useEffect(() => {
     onSelectRef.current = onSelect;
-    onToggleStreetRef.current = streets?.onToggle;
+    onToggleStreetRef.current = streets.onToggle;
     viewRef.current = view;
   });
 
@@ -205,7 +205,7 @@ export function AreaMap({
         if (viewRef.current === "streets") {
           const id = streetAt(next, point);
           pointAt(id);
-          if (id) onToggleStreetRef.current?.(id);
+          if (id) onToggleStreetRef.current(id);
           return;
         }
         const [hit] = next.queryRenderedFeatures(point, {
@@ -260,7 +260,7 @@ export function AreaMap({
       type: "FeatureCollection",
       features: shapes.blocks.features.flatMap(({ geometry, properties }) => {
         const item = byId.get(properties!.id);
-        if (!item?.streets?.covered) return [];
+        if (!item?.streets.covered) return [];
         const { covered, total } = item.streets;
         const coordinates = fillFromLeft(
           geometry.type === "MultiPolygon"
@@ -284,9 +284,7 @@ export function AreaMap({
           label: [
             zone.name,
             status !== "none" && STATUS_ON_MAP[status],
-            count !== null &&
-              count.covered > 0 &&
-              `${count.covered} of ${count.total} streets`,
+            count.covered > 0 && `${count.covered} of ${count.total} streets`,
           ]
             .filter(Boolean)
             .join("\n"),
@@ -296,8 +294,8 @@ export function AreaMap({
     });
   }, [map, shapes, coverage]);
 
-  const shapesOfStreets = streets?.shapes ?? null;
-  const dates = streets?.dates;
+  const shapesOfStreets = streets.shapes;
+  const { dates } = streets;
   useEffect(() => {
     if (!map) return;
     map
@@ -305,7 +303,7 @@ export function AreaMap({
       ?.setData(shapesOfStreets ?? { type: "FeatureCollection", features: [] });
   }, [map, shapesOfStreets]);
   useEffect(() => {
-    if (!map?.getSource("streets") || !shapesOfStreets || !dates) return;
+    if (!map?.getSource("streets") || !shapesOfStreets) return;
     for (const { properties } of shapesOfStreets.features)
       map.setFeatureState(
         { source: "streets", id: properties.id },
@@ -362,7 +360,7 @@ export function AreaMap({
   const pointed = shapesOfStreets?.features.find(
     ({ properties }) => properties.id === pointedId,
   )?.properties;
-  const pointedDate = pointed && dates?.get(pointed.id);
+  const pointedDate = pointed && dates.get(pointed.id);
 
   if (hasFailed)
     return (

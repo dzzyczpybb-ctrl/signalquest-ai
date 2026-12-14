@@ -151,4 +151,39 @@ describe("account store", () => {
     store.refresh(newer);
     expect(store.getSnapshot().workspace).toBe(newer);
   });
+
+  it("sends streets tapped one after another together", async () => {
+    const server = fakeServer();
+    const store = createAccountStore(initial, server.send);
+    const tap = (id: string, date: string | null) =>
+      store.dispatch({ type: "markStreets", ids: [id], date });
+    tap("a/1", "2026-12-10");
+    tap("a/2", "2026-12-10");
+    tap("a/3", "2026-12-10");
+    tap("a/2", null);
+    expect(server.sent).toEqual([]);
+    expect(store.getSnapshot().status).toBe("saving");
+    await vi.advanceTimersByTimeAsync(600);
+    await server.answer();
+    await server.answer();
+    expect(server.sent).toEqual([
+      { type: "markStreets", ids: ["a/1", "a/2", "a/3"], date: "2026-12-10" },
+      { type: "markStreets", ids: ["a/2"], date: null },
+    ]);
+    expect(store.getSnapshot()).toMatchObject({ status: "saved" });
+    expect(store.getSnapshot().workspace.streets.map(({ id }) => id)).toEqual(["a/1", "a/3"]);
+  });
+
+  it("never adds a street to a save that is already on its way", async () => {
+    const server = fakeServer();
+    const store = createAccountStore(initial, server.send);
+    const tap = (id: string) =>
+      store.dispatch({ type: "markStreets", ids: [id], date: "2026-12-10" });
+    tap("a/1");
+    await vi.advanceTimersByTimeAsync(600);
+    tap("a/2");
+    await server.answer();
+    await server.answer();
+    expect(server.sent).toMatchObject([{ ids: ["a/1"] }, { ids: ["a/2"] }]);
+  });
 });

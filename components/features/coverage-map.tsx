@@ -61,8 +61,7 @@ function ZoneDetails({
 }: {
   item: ZoneCoverage;
   onToggle: () => void;
-  /** Left out where streets aren't tracked. */
-  onShowStreets?: () => void;
+  onShowStreets: () => void;
   onClose: () => void;
 }) {
   const { basePath } = useWorkspace();
@@ -94,11 +93,9 @@ function ZoneDetails({
         {isChosen && (
           <ButtonLink href={`${basePath}/lab`}>Plan a test</ButtonLink>
         )}
-        {onShowStreets && (
-          <Button variant="secondary" onClick={onShowStreets}>
-            See streets
-          </Button>
-        )}
+        <Button variant="secondary" onClick={onShowStreets}>
+          See streets
+        </Button>
         <Button variant={isChosen ? "secondary" : "primary"} onClick={onToggle}>
           {isChosen ? "Stop using" : "Use this area"}
         </Button>
@@ -137,7 +134,6 @@ export function CoverageMap() {
   const coverage = useMemo(() => coverageOf(state, irvine.zones), [state]);
   const selected = coverage.find(({ zone }) => zone.id === selectedId);
   const chosen = coverage.filter(({ isChosen }) => isChosen);
-  const marketed = coverage.filter(({ status }) => status === "marketed");
   const reached = knownTotal(coverage.map(({ homesReached }) => homesReached));
   const shown = coverage.filter(
     (item) =>
@@ -145,19 +141,18 @@ export function CoverageMap() {
       item.zone.name.toLowerCase().includes(query.trim().toLowerCase()),
   );
 
-  const tracksStreets = state.streets !== undefined;
-  const openArea = tracksStreets && isOpen ? selected : undefined;
+  const openArea = isOpen ? selected : undefined;
   const { shapes, hasFailed } = useStreets(openArea?.zone.id ?? null);
   const dates = useMemo(
-    () => new Map(state.streets?.map(({ id, date }) => [id, date])),
+    () => new Map(state.streets.map(({ id, date }) => [id, date])),
     [state.streets],
   );
   const streetsCovered = coverage.reduce(
-    (sum, { streets }) => sum + (streets?.covered ?? 0),
+    (sum, { streets }) => sum + streets.covered,
     0,
   );
 
-  /** Shows an area, with its streets where those are tracked. */
+  /** Opens an area to show its streets. */
   const show = useCallback((zoneId: string | null) => {
     setSelectedId(zoneId);
     setIsOpen(zoneId !== null);
@@ -205,19 +200,11 @@ export function CoverageMap() {
           )}
           note="2020 count, with apartments"
         />
-        {tracksStreets ? (
-          <Metric
-            label="Streets covered"
-            value={formatNumber(streetsCovered)}
-            note="Marked by you on the map"
-          />
-        ) : (
-          <Metric
-            label="Areas marketed"
-            value={marketed.length}
-            note="With a finished test"
-          />
-        )}
+        <Metric
+          label="Streets covered"
+          value={formatNumber(streetsCovered)}
+          note="Marked by you on the map"
+        />
         <Metric
           label="Homes reached"
           value={formatNumber(reached.total ?? 0)}
@@ -235,9 +222,7 @@ export function CoverageMap() {
         <p className="mt-1 max-w-prose text-muted">
           {openArea
             ? "Tap a street to mark it as covered, and again to clear it. This shows where you've been. Results show whether it paid off."
-            : tracksStreets
-              ? "Select an area to see its streets and mark the ones you've covered. Tick areas in the list to say you want to market there."
-              : "Select an area on the map, or tick it in the list, to say you want to market there. The shading shows where you've already been."}
+            : "Select an area to see its streets and mark the ones you've covered. Tick areas in the list to say you want to market there."}
         </p>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -256,9 +241,7 @@ export function CoverageMap() {
                 <ZoneDetails
                   item={selected}
                   onToggle={() => toggle(selected)}
-                  onShowStreets={
-                    tracksStreets ? () => setIsOpen(true) : undefined
-                  }
+                  onShowStreets={() => setIsOpen(true)}
                   onClose={() => setSelectedId(null)}
                 />
               )}
@@ -268,7 +251,7 @@ export function CoverageMap() {
             ) : (
               <StatusKey
                 hasHeights={view === "3d"}
-                hasStreets={tracksStreets && view === "3d"}
+                hasStreets={view === "3d"}
               />
             )}
           </div>
@@ -338,27 +321,17 @@ export function CoverageMap() {
                             {plural(item.zone.homes, "home")}
                             {item.status !== "none" &&
                               ` · ${STATUS_ON_MAP[item.status]}`}
-                            {item.streets !== null &&
-                              item.streets.covered > 0 &&
+                            {item.streets.covered > 0 &&
                               ` · ${item.streets.covered} of ${item.streets.total} streets`}
                           </p>
                         </div>
                         <Button
                           variant="quiet"
                           className="px-3"
-                          aria-label={
-                            tracksStreets
-                              ? `See the streets in ${item.zone.name}`
-                              : `Show ${item.zone.name} on the map`
-                          }
-                          aria-pressed={
-                            tracksStreets
-                              ? undefined
-                              : item.zone.id === selectedId
-                          }
+                          aria-label={`See the streets in ${item.zone.name}`}
                           onClick={() => {
                             show(item.zone.id);
-                            if (tracksStreets) focusPanel();
+                            focusPanel();
                           }}
                         >
                           <MapPin aria-hidden className="size-5" />
@@ -387,13 +360,11 @@ export function CoverageMap() {
               condos, and leave out anything built since, so newer areas such as
               Great Park have more homes now.
             </p>
-            {tracksStreets && (
-              <p>
-                Streets leave out freeways, main roads and the private drives
-                inside apartment and condo complexes. A street on the edge of
-                two areas is listed in both, and each is marked on its own.
-              </p>
-            )}
+            <p>
+              Streets leave out freeways, main roads and the private drives
+              inside apartment and condo complexes. A street on the edge of two
+              areas is listed in both, and each is marked on its own.
+            </p>
             <p>
               Homes reached can count the same home twice if you went back, so
               the share is the most it could be.

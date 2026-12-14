@@ -355,7 +355,7 @@ export function DashboardView() {
             />
             <StatusKey
               hasHeights
-              hasStreets={state.streets !== undefined}
+              hasStreets
               statuses={["chosen", "testing", "marketed"]}
             />
           </div>

@@ -31,9 +31,7 @@ export function createDemoStore(
       const text = storage?.getItem(key);
       if (!text) return seed;
       const parsed = workspaceSchema.safeParse(JSON.parse(text));
-      if (!parsed.success) return seed;
-      // Demos saved before streets could be tracked start with none.
-      return { ...parsed.data, streets: parsed.data.streets ?? seed.streets };
+      return parsed.success ? parsed.data : seed;
     } catch {
       return seed;
     }

@@ -260,4 +260,5 @@ export const lawnCareSeed: Workspace = {
   candidates,
   comparison: null,
   experiments,
+  streets: [],
 };

@@ -1,7 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createDemoStore } from "@/lib/demo/store";
-import { lawnCareSeed } from "@/lib/demo/lawn-care";
 import { trashCanSeed } from "@/lib/demo/trash-can";
 import { coverageOf } from "@/lib/map/coverage";
 import { fillFromLeft } from "@/lib/map/fill";
@@ -94,14 +93,19 @@ describe("where streets are kept", () => {
     });
   });
 
-  it("is only where the workspace tracks them", () => {
-    expect(streetsIn(lawnCareSeed, woodbridge)).toBeNull();
-    expect(mark(lawnCareSeed, ids, "2026-12-10")).toBe(lawnCareSeed);
-  });
-
-  it("isn't real accounts yet, even if a browser asks", () => {
-    const change = { type: "markStreets", ids: [ids[0]], date: "2026-12-10" };
-    expect(changeSchema.safeParse(change).success).toBe(false);
+  it("takes only real streets and past days into accounts", () => {
+    const accepts = (marked: string[], date: string | null) =>
+      changeSchema.safeParse({ type: "markStreets", ids: marked, date }).success;
+    const everyArea = Object.keys(counts).map((areaId) =>
+      streetsOf(areaId).features.map(({ properties }) => properties.id),
+    );
+    // A whole area can be marked in one shift.
+    for (const all of everyArea) expect(accepts(all, "2026-12-10")).toBe(true);
+    expect(accepts(ids.slice(0, 100), null)).toBe(true);
+    expect(accepts(ids.slice(0, 101), null)).toBe(false);
+    expect(accepts([], "2026-12-10")).toBe(false);
+    expect(accepts([`${woodbridge}/pats-house`], "2026-12-10")).toBe(false);
+    expect(accepts([ids[0]], "2999-01-01")).toBe(false);
   });
 });
 

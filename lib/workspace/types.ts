@@ -155,8 +155,8 @@ export const workspaceSchema = z.object({
   candidates: z.array(labCandidateSchema),
   comparison: comparisonSchema.nullable(),
   experiments: z.array(experimentSchema),
-  /** Left out where streets can't be tracked yet, which is in real accounts. */
-  streets: z.array(coveredStreetSchema).optional(),
+  /** Demos saved before streets could be marked have none. */
+  streets: z.array(coveredStreetSchema).default([]),
 });
 
 export type Business = z.infer<typeof businessSchema>;

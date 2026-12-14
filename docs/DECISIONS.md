@@ -65,6 +65,7 @@ Status: **Accepted** (founder approved) · **Pending mentor review** (built as a
 | T27 | 2026-12-13 | The what-if sliders run the same engine and limits as a real comparison, save nothing, and move the low and high cases along with the likely one. | One set of rules, so the sliders can never disagree with a recommendation. | Accepted |
 | T28 | 2026-12-13 | Block height on the 3D maps shows 2020 home counts and is exaggerated so differences can be seen. The maps always say that taller means more homes. | It's a picture of size, not a score or a recommendation. | Accepted |
 | T29 | 2026-12-13 | Owners can mark the streets they covered, in the trash-can demo first. The word is "covered". Progress counts streets, not homes, and leaves out main roads and private drives. A long street counts as one. Marks never change an area's status, a ranking or any money, and no street shows customer numbers. Real accounts wait for approval of a database addition. | Founder request; moves street-by-street logging forward from T17. Customers on one street could point to a household. | Accepted |
+| T30 | 2026-12-13 | Covered streets are saved in real accounts and shown in both demos. The new table holds only the street and the day, at most 5,000 per business, and only its owner can read or change it. | Founder approved the database addition. Irvine has 3,658 streets. | Accepted |
 
 ## External services
 

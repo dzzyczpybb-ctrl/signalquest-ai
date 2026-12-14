@@ -12,6 +12,7 @@ import {
   fromPlan,
   fromResult,
   fromShift,
+  fromStreet,
   toWorkspace,
 } from "./rows";
 import { getUser } from "./session";
@@ -34,7 +35,7 @@ async function readWorkspace(
   const { data, error } = await supabase
     .from("businesses")
     .select(
-      "*, neighborhoods(*), recommendations(*), experiments(*, experiment_shifts(*), experiment_results(*))",
+      "*, street_marks, neighborhoods(*), recommendations(*), experiments(*, experiment_shifts(*), experiment_results(*))",
     )
     // Row level security already limits this. Asking twice costs nothing.
     .eq("owner_id", userId)
@@ -110,8 +111,17 @@ function write(supabase: Client, next: Workspace, action: WorkspaceAction) {
         ...fromResult(action.result),
       });
     case "markStreets":
-      // Refused before this: accounts have no table for streets yet.
-      throw new Error("Accounts can't store streets");
+      return action.date === null
+        ? supabase
+            .from("covered_streets")
+            .delete()
+            .eq("business_id", businessId)
+            .in("street_id", action.ids)
+        : supabase.from("covered_streets").upsert(
+            next.streets
+              .filter(({ id }) => action.ids.includes(id))
+              .map((street) => fromStreet(businessId, street)),
+          );
     case "completeExperiment":
       return supabase.rpc("complete_experiment", {
         p_experiment_id: action.id,

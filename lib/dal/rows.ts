@@ -3,6 +3,7 @@ import {
   workspaceSchema,
   type Business,
   type Comparison,
+  type CoveredStreet,
   type Experiment,
   type ExperimentResult,
   type LabCandidate,
@@ -92,6 +93,7 @@ export function toWorkspace(rows: WorkspaceRows): Workspace {
           result: latest.result,
         }
       : null,
+    streets: rows.street_marks,
     experiments: rows.experiments.toSorted(byCreation).map((row) => {
       const result = [row.experiment_results].flat()[0];
       return {
@@ -119,6 +121,15 @@ export function toWorkspace(rows: WorkspaceRows): Workspace {
     }),
   });
 }
+
+export const fromStreet = (
+  businessId: string,
+  { id, date }: CoveredStreet,
+): Insert<"covered_streets"> => ({
+  business_id: businessId,
+  street_id: id,
+  covered_on: date,
+});
 
 export function fromBusiness({
   name,

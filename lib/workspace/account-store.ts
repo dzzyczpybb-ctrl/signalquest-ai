@@ -2,8 +2,28 @@ import type { ChangeOutcome } from "./changes";
 import { workspaceReducer, type WorkspaceAction } from "./reducer";
 import type { Workspace } from "./types";
 
-/** Typing in the lab saves after a short pause instead of on every key. */
-const TYPING_PAUSE_MS = 600;
+/** Typing in the lab, and tapping streets, saves after a short pause. */
+const PAUSE_MS = 600;
+/** The most streets put together into one save. */
+export const MOST_AT_ONCE = 100;
+
+/** One change that does the work of two, or null if both are needed. */
+function combine(
+  last: WorkspaceAction,
+  next: WorkspaceAction,
+): WorkspaceAction | null {
+  // Only the newest lab entries matter.
+  if (last.type === "setCandidates" && next.type === "setCandidates") return next;
+  if (
+    last.type === "markStreets" &&
+    next.type === "markStreets" &&
+    last.date === next.date
+  ) {
+    const ids = [...new Set([...last.ids, ...next.ids])];
+    return ids.length <= MOST_AT_ONCE ? { ...next, ids } : null;
+  }
+  return null;
+}
 
 export interface AccountSnapshot {
   workspace: Workspace;
@@ -84,20 +104,17 @@ export function createAccountStore(
       const workspace = workspaceReducer(snapshot.workspace, action);
       if (workspace === snapshot.workspace) return;
 
-      const isTyping = action.type === "setCandidates";
-      // Only the newest lab entries matter. Never replace one being sent.
+      // Never replace a change that is being sent.
       const firstWaiting = isSending ? 1 : 0;
-      if (
-        isTyping &&
-        queue.length > firstWaiting &&
-        queue.at(-1)!.type === "setCandidates"
-      )
-        queue.pop();
-      queue.push(action);
+      const last = queue.length > firstWaiting ? queue.at(-1)! : null;
+      const combined = last && combine(last, action);
+      if (combined) queue[queue.length - 1] = combined;
+      else queue.push(action);
 
       publish({ workspace, status: "saving", problem: null });
       clearTimeout(timer);
-      if (isTyping) timer = setTimeout(flush, TYPING_PAUSE_MS);
+      if (action.type === "setCandidates" || action.type === "markStreets")
+        timer = setTimeout(flush, PAUSE_MS);
       else void flush();
     },
 

@@ -41,7 +41,7 @@ export function StreetPanel({
 }) {
   const { basePath } = useWorkspace();
   const { zone, status, isChosen } = item;
-  const { covered, total } = item.streets!;
+  const { covered, total } = item.streets;
   const left = total - covered;
   return (
     <div className="space-y-4">

@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { DEFAULT_CONFIG } from "@/lib/engine";
 import { isMapZone } from "@/lib/map/irvine";
+import { isStreet } from "@/lib/map/street-ids";
+import { MOST_AT_ONCE } from "./account-store";
 import type { WorkspaceAction } from "./reducer";
 import {
   businessSchema,
@@ -39,7 +41,9 @@ export const changeSchema: z.ZodType<WorkspaceAction> = z.discriminatedUnion(
     z.object({
       type: z.literal("setCandidates"),
       candidates: z
-        .array(labCandidateSchema.extend({ id, neighborhoodId: z.string().max(36) }))
+        .array(
+          labCandidateSchema.extend({ id, neighborhoodId: z.string().max(36) }),
+        )
         .max(DEFAULT_CONFIG.maxCandidates),
     }),
     z.object({ type: z.literal("compare"), at: z.string() }),
@@ -59,6 +63,15 @@ export const changeSchema: z.ZodType<WorkspaceAction> = z.discriminatedUnion(
     }),
     z.object({ type: z.literal("removeShift"), id, shiftId: id }),
     z.object({ type: z.literal("saveDraftResult"), id, result: resultSchema }),
+    z
+      .object({
+        type: z.literal("markStreets"),
+        // More than any one area has, so a whole shift fits.
+        ids: z.array(z.string().refine(isStreet)).min(1).max(400),
+        date: pastDate.nullable(),
+      })
+      // Clearing sends the ids in an address, which can't be that long.
+      .refine(({ ids, date }) => date !== null || ids.length <= MOST_AT_ONCE),
     z.object({
       type: z.literal("completeExperiment"),
       id,

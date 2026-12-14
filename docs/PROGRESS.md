@@ -2,10 +2,9 @@
 
 **Last updated:** 2026-12-13
 
-**Now:** Phase 4 is in progress. The Irvine map, the security work, the new look (redesign step 1) and clickable streets in the trash-can demo are built and tested. Nothing is online. The streets are on branch `street-coverage`, which also holds the new look from `redesign-step-1`. Neither is merged into `main`.
+**Now:** Phase 4 is in progress. The Irvine map, the security work, the new look (redesign step 1) and clickable streets are built and tested. Nothing is online. The streets are on branch `street-coverage`, which also holds the new look from `redesign-step-1`. Neither is merged into `main`.
 
-**Next step:** the founder tries the streets in the trash-can demo. Then, each only after a yes:
-- Save covered streets in real accounts. Needs a small database addition (a table, its access rules and a size limit), the `markStreets` action in `lib/workspace/changes.ts` and `lib/dal/`, and `streets` in `lib/dal/rows.ts`.
+**Next step:** the founder tries the streets. Then, each only after a yes:
 - Merge `street-coverage` into `main`, which brings the new look too.
 - Put the preview online. **On 2026-12-13 they said "not yet", so deploying is not approved.** Run the dry run again first, because the new look added files.
 - Redesign step 2: a flyer studio. Step 3: drop routes and QR scan counts, which need database changes.
@@ -26,15 +25,17 @@ After a yes:
 
 ### Streets covered
 
-Trash-can demo only, saved in the browser. Decision T29.
+In both demos (saved in the browser) and in real accounts (saved in the database). Decisions T29 and T30.
 
 - Areas: selecting a neighborhood zooms in to its streets. Tap one on the map, or tick it in the list, to mark it covered on a chosen day. Tap again to clear it.
 - A count and a bar for each area. On both 3D maps, dark blue spreads across a block as its streets are covered.
 - Logging a flyer shift has an optional street list. Deleting a shift doesn't clear its streets.
 - `scripts/build-irvine-streets.py` makes `public/map/streets/` and `lib/map/irvine-streets.json` (3,658 streets in 34 areas). Run it after `build-irvine-map.py`.
-- The server refuses street marks from accounts, and accounts and the lawn care demo don't show them.
+- `supabase/migrations/20261213020000_covered_streets.sql` adds the `covered_streets` table. Applied to `signalquest-dev` on 2026-12-13 with the founder's approval.
+- `street_marks` in that file returns all of a business's streets in one value, because the data API stops at 1,000 rows.
+- Streets tapped one after another are saved together after a short pause (`lib/workspace/account-store.ts`). The server takes only streets in `lib/map/irvine-street-ids.json`.
 
-Checks run on 2026-12-13: `npm test` 243 passed, `npm run test:isolation` 52, `npm run test:e2e` 60, lint, types and build clean. Looked at at 375, 768 and 1280px. Safari's engine reported "Worker failed to load" once in the dark mode test. It didn't come back in 20 repeats or the final full run, so the cause isn't known.
+Checks run on 2026-12-13: `npm test` 244 passed, `npm run test:isolation` 60 (two owners, all 3,658 streets in one account, size limit, made-up streets), `npm run test:e2e` 60, lint, types and build clean. Looked at at 375, 768 and 1280px. Safari's engine reported "Worker failed to load" once in the dark mode test. It didn't come back in 20 repeats or the two full runs after that, so the cause isn't known.
 
 Not tested: a real phone, where tapping small streets without zooming in may be fiddly, or a screen reader.
 
@@ -95,7 +96,7 @@ Not tested: a real phone, real Safari or Firefox, a screen reader, real emailed 
 
 ## Phase 3: done
 
-- Database: `supabase/migrations/` applied to `signalquest-dev`. Seven tables, all with row level security.
+- Database: `supabase/migrations/` applied to `signalquest-dev`. Eight tables, all with row level security.
 - `lib/supabase/`: connections. `server.ts` acts as the signed-in owner. `admin.ts` is the only user of the secret key, and only deletes accounts. Regenerate `database.types.ts` after a migration with `npx supabase gen types --remote --schema public`.
 - `lib/dal/`: checks who is signed in, then reads and writes. `rows.ts` converts database rows to the shape in `lib/workspace/types.ts`. Rankings and forecasts are recalculated on the server with the same reducer the screens use.
 - `lib/workspace/account-store.ts`: shows changes at once, sends them in order, undoes rejected ones and keeps unsent ones for a retry.

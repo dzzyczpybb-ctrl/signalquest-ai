@@ -1,5 +1,9 @@
 import { knownTotal } from "@/lib/workspace/selectors";
-import type { Experiment, Neighborhood, Workspace } from "@/lib/workspace/types";
+import type {
+  Experiment,
+  Neighborhood,
+  Workspace,
+} from "@/lib/workspace/types";
 import type { MapZone } from "./irvine";
 import { streetsIn, type StreetCount } from "./streets";
 
@@ -23,13 +27,17 @@ export interface ZoneCoverage {
   homesReached: number | null;
   /** Share of the 2020 homes, at most 1. Null if either number is unknown. */
   share: number | null;
-  /** Streets marked as covered. Null where streets aren't tracked. */
-  streets: StreetCount | null;
+  /** Streets marked as covered. */
+  streets: StreetCount;
   area: Neighborhood | undefined;
 }
 
 /** Homes a test reached: the final number if there is one, otherwise its shifts. */
-function homesReachedBy({ channel, result, shifts }: Experiment): number | null {
+function homesReachedBy({
+  channel,
+  result,
+  shifts,
+}: Experiment): number | null {
   // Referral offers and ad views aren't homes.
   if (channel !== "flyer") return null;
   if (result?.status === "final") return result.exposure;
@@ -41,9 +49,13 @@ const didMarketing = ({ status, shifts }: Experiment) =>
 
 export function coverageOf(state: Workspace, zones: MapZone[]): ZoneCoverage[] {
   return zones.map((zone) => {
-    const area = state.neighborhoods.find(({ mapZoneId }) => mapZoneId === zone.id);
+    const area = state.neighborhoods.find(
+      ({ mapZoneId }) => mapZoneId === zone.id,
+    );
     const tests = area
-      ? state.experiments.filter(({ neighborhoodId }) => neighborhoodId === area.id)
+      ? state.experiments.filter(
+          ({ neighborhoodId }) => neighborhoodId === area.id,
+        )
       : [];
     const isTesting = tests.some(
       ({ status }) => status === "planned" || status === "running",

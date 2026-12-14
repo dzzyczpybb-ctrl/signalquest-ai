@@ -177,7 +177,7 @@ export function workspaceReducer(
 
     case "markStreets": {
       const { ids, date } = action;
-      if (!state.streets || ids.length === 0) return state;
+      if (ids.length === 0) return state;
       const days = new Map(
         state.streets.map((street) => [street.id, street.date]),
       );
