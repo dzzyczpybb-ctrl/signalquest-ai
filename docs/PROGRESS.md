@@ -2,11 +2,10 @@
 
 **Last updated:** 2026-12-13
 
-**Now:** Phase 4 is in progress. The Irvine map, the security work, the new look (redesign step 1) and clickable streets are built and tested. Nothing is online. The streets are on branch `street-coverage`, which also holds the new look from `redesign-step-1`. Neither is merged into `main`.
+**Now:** Phase 4 is in progress. The Irvine map, the security work, the new look (redesign step 1) and clickable streets are built and tested. Nothing is online. All of it is on `main` (merged 2026-12-13 with the founder's approval).
 
-**Next step:** the founder tries the streets. Then, each only after a yes:
-- Merge `street-coverage` into `main`, which brings the new look too.
-- Put the preview online. **On 2026-12-13 they said "not yet", so deploying is not approved.** Run the dry run again first, because the new look added files.
+**Next step:** the founder picks one. Each needs a yes:
+- Put the preview online. **On 2026-12-13 they said "not yet", so deploying is not approved.** Run the dry run again first, because the new look and the streets added files.
 - Redesign step 2: a flyer studio. Step 3: drop routes and QR scan counts, which need database changes.
 
 Already done on Vercel (checked 2026-12-13, nothing uploaded):
