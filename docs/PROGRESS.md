@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-14
 
-**Now:** Phase 4 is in progress. The Irvine map, the security work, the new look (redesign step 1) and clickable streets are built and tested, and on `main`. The step-by-step test setup and easier logging (simpler-app parts 1 and 2) are built and tested on branch `guided-setup`, waiting for the founder to try them. Nothing is online.
+**Now:** Phase 4 is in progress. Everything so far is on `main`: the Irvine map, security work, new look, clickable streets, the step-by-step test setup and easier logging (simpler-app parts 1 and 2, demos only), the side-by-side comparison and the security audit. The founder merged `guided-setup` into `main` on 2026-12-14. Next priority, per the founder: the AI helper (part 3). Nothing is online.
 
 **Simpler app plan, approved by the founder on 2026-12-14 one part at a time:**
 1. Start a test one step at a time, with more marketing ideas and "Plan it for me". **Done in the demos.** Next: the founder tries it, then decides whether real accounts get it.
