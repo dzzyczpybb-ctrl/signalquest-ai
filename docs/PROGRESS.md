@@ -2,12 +2,12 @@
 
 **Last updated:** 2026-12-14
 
-**Now:** Phase 4 is in progress. Everything so far is on `main`: the Irvine map, security work, new look, clickable streets, the step-by-step test setup and easier logging (simpler-app parts 1 and 2, demos only), the side-by-side comparison and the security audit. The founder merged `guided-setup` into `main` on 2026-12-14. Next priority, per the founder: the AI helper (part 3). Nothing is online.
+**Now:** Phase 4 is in progress. Everything so far is on `main`: the Irvine map, security work, new look, clickable streets, the step-by-step test setup and easier logging (simpler-app parts 1 and 2, demos only), the side-by-side comparison, the security audit, and the AI helper pieces 1 and 2 (plain-words explanation, flyer wording; local model, on only with `npm run dev`). The founder merged `guided-setup` and then `ai-helper` into `main` on 2026-12-14. Nothing is online.
 
 **Simpler app plan, approved by the founder on 2026-12-14 one part at a time:**
 1. Start a test one step at a time, with more marketing ideas and "Plan it for me". **Done in the demos.** Next: the founder tries it, then decides whether real accounts get it.
 2. Easier logging (a "Log today" button with + and − counters, finishing in 3 questions) and results that lead with a plain answer. **Done in the demos.** Next: the founder tries it, then decides whether real accounts get parts 1 and 2 and whether to merge into `main`.
-3. A real AI helper. **Piece 1, "Explain this in plain words" on the results page, and piece 2, "Write my flyer" (or message, or ad) on a planned test, are done** (local model on this Mac, branch `ai-helper`). Looking up new ideas comes later and needs web sources.
+3. A real AI helper. **Piece 1, "Explain this in plain words" on the results page, and piece 2, "Write my flyer" (or message, or ad) on a planned test, are done** (local model on this Mac, merged into `main`). Looking up new ideas comes later and needs web sources.
 
 **Next step:** the founder picks one. Each needs a yes:
 - Put the preview online. **Not approved. On 2026-12-13 the founder chose to keep the app on this Mac for now. When it does go online, only they and their mentor should have the code. Wait for them to bring it up.** Run the dry run again first, because the new look and the streets added files.
