@@ -17,7 +17,8 @@ export type SourceId =
   | "cubecreative"
   | "adwave"
   | "nextdoor"
-  | "usc1725";
+  | "usc1725"
+  | "fdictcpa";
 
 export const SOURCES: Record<SourceId, { name: string; url: string }> = {
   serviceworks: {
@@ -43,6 +44,10 @@ export const SOURCES: Record<SourceId, { name: string; url: string }> = {
   usc1725: {
     name: "18 U.S.C. § 1725, postage unpaid on deposited mail matter",
     url: "https://www.law.cornell.edu/uscode/text/18/1725",
+  },
+  fdictcpa: {
+    name: "FDIC exam manual, Telephone Consumer Protection Act",
+    url: "https://www.fdic.gov/consumer-compliance-examination-manual/viii-5-telephone-consumer-protection-act",
   },
 };
 
@@ -425,7 +430,7 @@ export const IDEAS: readonly Idea[] = [
     summary: "The cheapest start: tell the people you already know.",
     steps: [
       "Make a list of people nearby you can tell.",
-      "Tell them your price and promo code, in person or by message.",
+      "Tell them your price and promo code, in person or in a message you send to each one yourself.",
       "Count how many you tell.",
     ],
     measure: "Give them the promo code, or ask who sent each new customer.",
@@ -571,6 +576,11 @@ export const FREE_TIPS: readonly {
     title: "Keep flyers out of mailboxes",
     text: "Federal law reserves mailboxes for mail with postage. Use bins, doors or hand delivery instead.",
     sources: ["usc1725"],
+  },
+  {
+    title: "Don't send ads by text in bulk",
+    text: "Texts sent to many people at once by an app or service need each person's written yes first, and fines can reach $1,500 a text. Message people yourself, one at a time.",
+    sources: ["fdictcpa"],
   },
   {
     title: "Count discounts as marketing",

@@ -27,6 +27,10 @@ After a yes:
 
 ## Phase 4: so far
 
+### Checked against five common app disasters (2026-12-14)
+
+Open database, surprise hosting bills, runaway cloud costs, accessibility lawsuits and texting law. Details and sources in decision T34. Only change: a texting safety tip and safer wording in "Friends and family". Still open: an automatic accessibility scanner, which needs the founder's yes for a new package.
+
 ### Easier logging and plain answers (simpler app, part 2)
 
 In both demos. Real accounts keep the detailed form. Decision T33.
