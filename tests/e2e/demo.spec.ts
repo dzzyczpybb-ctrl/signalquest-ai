@@ -173,6 +173,8 @@ test("streets can be marked while logging a shift", async ({ inside }) => {
   // Flyers aren't expected to pay off here, so the app asks first.
   await inside.getByRole("button", { name: /^Plan this test anyway: Flyers/ }).click();
   await inside.getByRole("button", { name: "Plan it anyway" }).click();
+  // The tests run without AI, so the wording helper stays hidden.
+  await expect(inside.getByRole("heading", { name: /^Wording for your/ })).toHaveCount(0);
   await inside.getByRole("button", { name: "Start test", exact: true }).click();
   await inside.getByRole("link", { name: "Log results" }).last().click();
   await inside.getByText("Which streets did you do? (optional)").click();

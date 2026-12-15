@@ -27,6 +27,7 @@ import {
 import { ATTRIBUTION_LABEL, EXPOSURE_LABEL } from "@/lib/labels";
 import { MEASUREMENT_DAYS, daysRun, retentionOf } from "@/lib/workspace/selectors";
 import type { Experiment } from "@/lib/workspace/types";
+import { AiWording } from "./ai-wording";
 import { Projections, ShortTermDetails } from "./evaluation-details";
 import {
   COMPARISON_TEXT,
@@ -266,7 +267,14 @@ function OutcomeCard({ experiment }: { experiment: Experiment }) {
   );
 }
 
-export function ExperimentView({ id }: { id: string }) {
+export function ExperimentView({
+  id,
+  canWrite = false,
+}: {
+  id: string;
+  /** True when an AI is set up to write wording for the test. */
+  canWrite?: boolean;
+}) {
   const { state, basePath } = useWorkspace();
   const experiment = state.experiments.find((item) => item.id === id);
 
@@ -332,6 +340,14 @@ export function ExperimentView({ id }: { id: string }) {
               ))}
             </ol>
           </Card>
+        )}
+
+        {canWrite && (status === "planned" || status === "running") && (
+          <AiWording
+            experiment={experiment}
+            businessName={state.business.name}
+            serviceType={state.business.serviceType}
+          />
         )}
 
         <Card labelledBy="measure-title">

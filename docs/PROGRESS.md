@@ -7,7 +7,7 @@
 **Simpler app plan, approved by the founder on 2026-12-14 one part at a time:**
 1. Start a test one step at a time, with more marketing ideas and "Plan it for me". **Done in the demos.** Next: the founder tries it, then decides whether real accounts get it.
 2. Easier logging (a "Log today" button with + and − counters, finishing in 3 questions) and results that lead with a plain answer. **Done in the demos.** Next: the founder tries it, then decides whether real accounts get parts 1 and 2 and whether to merge into `main`.
-3. A real AI helper. **Piece 1, "Explain this in plain words" on the results page, is done** (local model on this Mac). Next: piece 2, "Write my flyer". Looking up new ideas comes later.
+3. A real AI helper. **Piece 1, "Explain this in plain words" on the results page, and piece 2, "Write my flyer" (or message, or ad) on a planned test, are done** (local model on this Mac, branch `ai-helper`). Looking up new ideas comes later and needs web sources.
 
 **Next step:** the founder picks one. Each needs a yes:
 - Put the preview online. **Not approved. On 2026-12-13 the founder chose to keep the app on this Mac for now. When it does go online, only they and their mentor should have the code. Wait for them to bring it up.** Run the dry run again first, because the new look and the streets added files.
@@ -26,6 +26,10 @@ After a yes:
 **Waiting on the founder:** set the minimum password length to 10 in Supabase (Authentication, then Sign In / Providers, then Email). The app already checks this. Supabase's own setting is a second lock.
 
 ## Phase 4: so far
+
+### AI helper, piece 2: flyer, message and ad wording (2026-12-14)
+
+Decision T40. A planned or running test has "Write my flyer" (or message, or ad). The AI writes the words; the app adds the saved price and promo code. Any number or claim the owner didn't make is turned down. Checks: `npm test` 289 passed (11 new), lint clean, `npm run test:e2e` 96 passed. Tried in the browser on desktop and phone: about 10 to 20 seconds; the first request was turned down (both of its tries) until "professional" was dropped from the claim list and the AI was told the words to avoid; after that, wording came back on the first try, using the owner's "family-owned" line.
 
 ### AI helper, piece 1: plain-words explanation (2026-12-14)
 

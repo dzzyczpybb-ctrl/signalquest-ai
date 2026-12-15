@@ -23,6 +23,7 @@ export const LIMITS = {
   "save-change": { tries: 300, seconds: 5 * MINUTE },
   // Each answer keeps the computer busy for a while.
   "ai-explain": { tries: 20, seconds: HOUR },
+  "ai-wording": { tries: 20, seconds: HOUR },
 } as const;
 
 /**

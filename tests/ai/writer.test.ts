@@ -8,7 +8,7 @@ const { writeWithAi } = await import("@/lib/ai/writer");
 const task = {
   system: "Be brief.",
   prompt: "Say hi.",
-  schema: z.object({ text: z.string() }),
+  schema: z.object({ text: z.string().max(20) }),
 };
 const answer = (content: unknown, status = 200) =>
   vi.fn(async () =>
@@ -29,6 +29,14 @@ describe("asking the AI", () => {
     const sent = JSON.parse((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
     expect(sent).toMatchObject({ model: "granite4.1:8b", stream: false, options: { temperature: 0 } });
     expect(sent.format.properties.text.type).toBe("string");
+    // Ollama would cut text off at a limit, so the limit is checked here instead.
+    expect(sent.format.properties.text.maxLength).toBeUndefined();
+  });
+
+  it("turns down a reply that's too long, in the wrong shape, or not JSON", async () => {
+    vi.stubEnv("AI_PROVIDER", "ollama");
+    vi.stubGlobal("fetch", answer(JSON.stringify({ text: "x".repeat(21) })));
+    expect(await writeWithAi(task)).toEqual({ ok: false, why: "unreadable" });
   });
 
   it("turns down a reply in the wrong shape, or not JSON", async () => {

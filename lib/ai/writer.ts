@@ -26,6 +26,20 @@ export async function writeWithAi<T>(task: WriteTask<T>): Promise<WriteResult<T>
   return askOllama(settings, task);
 }
 
+/**
+ * Ollama cuts text off at a length limit, mid-word, so it gets the shape
+ * without limits. The limits are still checked once the reply comes back.
+ */
+function withoutLengths(schema: unknown): unknown {
+  if (Array.isArray(schema)) return schema.map(withoutLengths);
+  if (typeof schema !== "object" || schema === null) return schema;
+  return Object.fromEntries(
+    Object.entries(schema)
+      .filter(([key]) => !["maxLength", "minLength", "maxItems"].includes(key))
+      .map(([key, value]) => [key, withoutLengths(value)]),
+  );
+}
+
 async function askOllama<T>(
   { address, model }: { address: string; model: string },
   { system, prompt, schema, timeoutMs = 60_000, temperature = 0 }: WriteTask<T>,
@@ -39,7 +53,7 @@ async function askOllama<T>(
       body: JSON.stringify({
         model,
         stream: false,
-        format: toJSONSchema(schema),
+        format: withoutLengths(toJSONSchema(schema)),
         options: { temperature },
         messages: [
           { role: "system", content: system },
