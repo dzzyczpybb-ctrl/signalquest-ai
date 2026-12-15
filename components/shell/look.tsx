@@ -37,9 +37,13 @@ export function LookSwitch() {
       type="button"
       aria-label={`Switch to ${next} mode`}
       onClick={() => setLook(next)}
-      className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-button border border-line bg-surface hover:border-muted/70"
+      className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-button border border-line bg-surface transition duration-150 hover:border-muted/70 motion-safe:active:scale-95"
     >
-      <Icon aria-hidden className="size-5" />
+      <Icon
+        key={look}
+        aria-hidden
+        className="size-5 motion-safe:animate-turn-in"
+      />
     </button>
   );
 }

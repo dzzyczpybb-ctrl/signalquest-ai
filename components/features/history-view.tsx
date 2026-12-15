@@ -62,19 +62,19 @@ function ResultRow({
         )}
       </th>
       <td className="hidden px-3 py-5 print:py-3 text-right sm:table-cell">
-        {isDone ? formatCents(base.netCents) : "—"}
+        {isDone ? formatCents(base.netCents) : <NotYet />}
       </td>
       <td
         className={`py-5 print:py-3 pl-3 text-right font-semibold sm:px-3 ${
           isDone && actual !== null && actual < 0 ? "text-danger-text" : ""
         }`}
       >
-        {isDone ? formatCents(actual) : "—"}
+        {isDone ? formatCents(actual) : <NotYet />}
       </td>
       <td className="py-5 print:py-3 pl-3 text-right sm:px-3">
-        {isDone ? formatNumber(result?.payingCustomers ?? null) : "—"}
+        {isDone ? formatNumber(result?.payingCustomers ?? null) : <NotYet />}
       </td>
-      <td className="hidden py-5 print:py-3 pl-3 sm:table-cell">{outcome ?? "—"}</td>
+      <td className="hidden py-5 print:py-3 pl-3 sm:table-cell">{outcome ?? <NotYet />}</td>
     </tr>
   );
 }
@@ -300,6 +300,16 @@ export function HistoryView() {
           </>
         )}
       </div>
+    </>
+  );
+}
+
+/** A dash on screen. Screen readers say what it means instead of "dash". */
+function NotYet() {
+  return (
+    <>
+      <span aria-hidden>—</span>
+      <span className="sr-only">Not finished yet</span>
     </>
   );
 }

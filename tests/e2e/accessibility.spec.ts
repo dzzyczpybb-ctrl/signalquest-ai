@@ -9,6 +9,11 @@ import { expect, test } from "./fixtures";
  */
 async function expectAccessible(page: Page) {
   await page.waitForLoadState("networkidle");
+  // Scan the settled page: the title is set and fades have finished.
+  await expect(page).toHaveTitle(/SignalQuest AI/);
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map(({ finished }) => finished)),
+  );
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();

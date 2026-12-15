@@ -276,3 +276,16 @@ test("every page fits the screen and can be used", async ({ inside }) => {
     await expectUsable(inside);
   }
 });
+
+test("motion plays, and stops for people who ask for less", async ({ inside }) => {
+  const dotMotion = async () => {
+    await inside.goto("/demo/lawn-care/history");
+    await inside.locator("tbody th a").first().click();
+    const dot = inside.locator('[style*="--glide-from"]').first();
+    await expect(dot).toBeVisible();
+    return dot.evaluate((element) => getComputedStyle(element).animationName);
+  };
+  expect(await dotMotion()).toBe("glide");
+  await inside.emulateMedia({ reducedMotion: "reduce" });
+  expect(await dotMotion()).toBe("none");
+});

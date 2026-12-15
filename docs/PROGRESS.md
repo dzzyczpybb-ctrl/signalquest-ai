@@ -27,6 +27,10 @@ After a yes:
 
 ## Phase 4: so far
 
+### Less AI-made look, and gentle motion (2026-12-14)
+
+Decision T36. The home page's icon cards became a numbered list, the sparkle icon is gone, and table dashes read well to screen readers. Pages fade in, setup steps slide, buttons and counters respond to taps, and the result dot glides from forecast to actual. All of it stops with reduced motion. Checks: `npm test` 267 passed, lint clean, `npm run test:e2e` 84 passed, and the accessibility scan passed 36 of 36 in a three-times repeat. The scan now waits for the page title and for fades to finish, because it once read a fading message as too faint and a page mid-load as untitled.
+
 ### Checked against five common app disasters (2026-12-14)
 
 Open database, surprise hosting bills, runaway cloud costs, accessibility lawsuits and texting law. Details and sources in decision T34. Only change: a texting safety tip and safer wording in "Friends and family". Then the founder approved an automatic accessibility scanner (axe, decision T35). It runs with `npm run test:e2e` and found one problem, now fixed: the search box and the phone bar's "Home" were named differently for screen readers than on screen. Checks run: `npm test` 267 passed, lint clean, `npm run test:e2e` 81 passed (12 of them new scans), `npm run test:isolation` 60 passed.

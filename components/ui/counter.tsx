@@ -1,10 +1,10 @@
 "use client";
 
 import { Minus, Plus } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 
-const stepButton =
-  "flex size-12 shrink-0 items-center justify-center rounded-button border border-muted/70 bg-surface text-ink hover:border-signal hover:text-signal disabled:opacity-40 disabled:hover:border-line disabled:hover:text-ink";
+const press = "transition duration-150 motion-safe:active:scale-95";
+const stepButton = `${press} flex size-12 shrink-0 items-center justify-center rounded-button border border-muted/70 bg-surface text-ink hover:border-signal hover:text-signal disabled:opacity-40 disabled:hover:border-line disabled:hover:text-ink disabled:active:scale-100`;
 
 /**
  * A whole number changed with big − and + buttons, for logging on a phone.
@@ -25,6 +25,7 @@ export function Counter({
   jumps?: number[];
 }) {
   const id = useId();
+  const number = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(String(value));
   // The value was changed by a button or from outside.
   if (text !== "" && Number(text) !== value) setText(String(value));
@@ -33,6 +34,12 @@ export function Counter({
     const clean = Math.max(0, Math.round(next));
     setText(String(clean));
     onChange(clean);
+    // A small pop, so a tap is noticed without looking closely.
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+      number.current?.animate([{ scale: 1.15 }, { scale: 1 }], {
+        duration: 200,
+        easing: "ease-out",
+      });
   };
 
   return (
@@ -56,6 +63,7 @@ export function Counter({
           <Minus aria-hidden className="size-5" />
         </button>
         <input
+          ref={number}
           id={id}
           type="text"
           inputMode="numeric"
@@ -83,7 +91,7 @@ export function Counter({
           <button
             key={jump}
             type="button"
-            className="h-12 shrink-0 rounded-button border border-muted/70 bg-surface px-3 font-medium hover:border-signal hover:text-signal"
+            className={`${press} h-12 shrink-0 rounded-button border border-muted/70 bg-surface px-3 font-medium hover:border-signal hover:text-signal`}
             aria-label={`Add ${jump}: ${label}`}
             onClick={() => set(value + jump)}
           >

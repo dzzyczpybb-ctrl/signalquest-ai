@@ -12,7 +12,7 @@ const VARIANTS: Record<Variant, string> = {
 };
 
 function buttonClass(variant: Variant, className = "") {
-  return `inline-flex min-h-11 items-center justify-center gap-2 rounded-button px-4 py-2 text-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]} ${className}`;
+  return `inline-flex min-h-11 items-center justify-center gap-2 rounded-button px-4 py-2 text-center font-semibold transition duration-150 motion-safe:active:scale-[0.97] disabled:cursor-not-allowed disabled:active:scale-100 disabled:opacity-50 ${VARIANTS[variant]} ${className}`;
 }
 
 export function Button({

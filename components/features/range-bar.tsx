@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { formatCents, formatNumber } from "@/lib/format";
 
 /**
@@ -50,8 +51,13 @@ export function RangeBar({
         />
         {actual !== null && (
           <div
-            className="absolute top-1/2 size-4 -translate-1/2 rounded-full bg-signal ring-2 ring-surface"
-            style={{ left: `${at(actual)}%` }}
+            className="absolute top-1/2 size-4 -translate-1/2 rounded-full bg-signal ring-2 ring-surface motion-safe:animate-glide print:animate-none"
+            style={
+              {
+                left: `${at(actual)}%`,
+                "--glide-from": `${at(base)}%`,
+              } as CSSProperties
+            }
           />
         )}
       </div>

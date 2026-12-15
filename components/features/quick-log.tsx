@@ -219,7 +219,11 @@ export function QuickShift({ experiment }: { experiment: Experiment }) {
       )}
       <div role="status">
         {saved && (
-          <Alert tone="success" className="mt-4">
+          <Alert
+            key={saved}
+            tone="success"
+            className="mt-4 motion-safe:animate-rise"
+          >
             {saved}
           </Alert>
         )}

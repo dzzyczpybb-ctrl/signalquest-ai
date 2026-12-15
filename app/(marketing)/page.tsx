@@ -1,29 +1,24 @@
-import { ClipboardPen, Lightbulb, MapPinned, Scale } from "lucide-react";
 import { CityBlocksLazy } from "@/components/map/city-blocks-lazy";
 import { ButtonLink } from "@/components/ui/button";
-import { Badge, Card, SectionTitle, Stat } from "@/components/ui/display";
+import { Badge, SectionTitle, Stat } from "@/components/ui/display";
 import { irvine } from "@/lib/map/irvine";
 
 const STEPS = [
   {
-    icon: MapPinned,
     title: "Pick your neighborhoods",
     text: "Add the areas you already know and what you've noticed about them.",
   },
   {
-    icon: Lightbulb,
-    title: "Set up to three tests",
-    text: "Try referrals, flyers or digital ads. Enter the cost and how many customers you'd expect.",
+    title: "Choose a small test",
+    text: "Referrals, flyers or digital ads. Enter the cost and how many customers you'd expect.",
   },
   {
-    icon: Scale,
-    title: "See which is worth running",
-    text: "We check each test against your budget and capacity, then rank what's left. Sometimes the answer is to wait.",
+    title: "See if it's worth running",
+    text: "We check it against your budget and capacity before you spend. Sometimes the answer is to wait.",
   },
   {
-    icon: ClipboardPen,
     title: "Log what happened",
-    text: "Compare the forecast with your real results, and start the next estimate from there.",
+    text: "Count new customers as they come in. The next estimate starts from your real results.",
   },
 ];
 
@@ -85,16 +80,16 @@ export default function LandingPage() {
       </section>
 
       <section aria-labelledby="how-title" className="mt-16">
-        <SectionTitle id="how-title">How it works</SectionTitle>
-        <ol className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {STEPS.map(({ icon: Icon, title, text }) => (
-            <Card as="li" key={title}>
-              <span className="grid size-10 place-items-center rounded-button bg-signal-soft text-signal">
-                <Icon aria-hidden className="size-5" />
-              </span>
-              <h3 className="mt-3 font-semibold">{title}</h3>
+        <SectionTitle id="how-title">Four steps, one test at a time</SectionTitle>
+        <ol className="mt-6 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
+          {STEPS.map(({ title, text }, index) => (
+            <li key={title} className="border-t-2 border-line pt-4">
+              <p className="text-section font-semibold text-signal tabular-nums">
+                {index + 1}
+              </p>
+              <h3 className="mt-1 font-semibold">{title}</h3>
               <p className="mt-1 text-muted">{text}</p>
-            </Card>
+            </li>
           ))}
         </ol>
       </section>

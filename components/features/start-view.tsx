@@ -6,14 +6,21 @@ import {
   CircleCheck,
   CirclePause,
   Clock,
-  Sparkles,
   ThumbsUp,
   TrendingDown,
   TrendingUp,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  addTransitionType,
+  startTransition,
+  useEffect,
+  useRef,
+  useState,
+  ViewTransition,
+  type ReactNode,
+} from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { Alert, Badge, Card, SectionTitle } from "@/components/ui/display";
@@ -59,6 +66,13 @@ const STEPS = [
 ] as const;
 
 type Step = (typeof STEPS)[number]["id"];
+
+const order = (step: Step) => STEPS.findIndex(({ id }) => id === step);
+const STEP_MOTION = {
+  "step-forward": "step-forward",
+  "step-back": "step-back",
+  default: "none",
+};
 
 interface SetupState {
   step: Step;
@@ -258,7 +272,6 @@ function IdeaStep({
   return (
     <div className="space-y-8">
       <Card as="div" className="flex flex-wrap items-center gap-4 sm:p-8">
-        <Sparkles aria-hidden className="size-8 shrink-0 text-signal" />
         <div className="min-w-0 flex-1 basis-64">
           <p className="text-section font-semibold">Not sure where to start?</p>
           <p className="mt-1 max-w-prose text-muted">
@@ -950,21 +963,30 @@ export function StartView() {
     headingRef.current?.focus();
   }, [step]);
 
-  const go = (next: Step) => {
-    setShowErrors(false);
-    setProgress((current) => ({ ...current, step: next }));
-  };
+  /** Changes step with a slide in the direction you're moving. */
+  const move = (to: Step, update: () => void) =>
+    startTransition(() => {
+      addTransitionType(order(to) < order(step) ? "step-back" : "step-forward");
+      update();
+    });
+  const go = (next: Step) =>
+    move(next, () => {
+      setShowErrors(false);
+      setProgress((current) => ({ ...current, step: next }));
+    });
   const setDraft = (next: PlanDraft, change: Partial<SetupState> = {}) =>
     setProgress((current) => ({ ...current, draft: next, ...change }));
 
   function choose(chosen: Idea) {
     setMessage(null);
-    setProgress({
-      step: "area",
-      draft: planForMe(state, chosen, newId()),
-      spendEdited: false,
-      plannedBy: null,
-    });
+    move("area", () =>
+      setProgress({
+        step: "area",
+        draft: planForMe(state, chosen, newId()),
+        spendEdited: false,
+        plannedBy: null,
+      }),
+    );
   }
 
   function planEverything() {
@@ -980,12 +1002,14 @@ export function StartView() {
       return;
     }
     setMessage(null);
-    setProgress({
-      step: "check",
-      draft: best.draft,
-      spendEdited: false,
-      plannedBy: "best",
-    });
+    move("check", () =>
+      setProgress({
+        step: "check",
+        draft: best.draft,
+        spendEdited: false,
+        plannedBy: "best",
+      }),
+    );
   }
 
   /** Moves on only when this step's answers can be used. */
@@ -1174,8 +1198,17 @@ export function StartView() {
         canOpen={draft !== null}
         onOpen={go}
       />
-      {heading}
-      {body}
+      <ViewTransition
+        key={step}
+        enter={STEP_MOTION}
+        exit={STEP_MOTION}
+        default="none"
+      >
+        <div>
+          {heading}
+          {body}
+        </div>
+      </ViewTransition>
     </>
   );
 }

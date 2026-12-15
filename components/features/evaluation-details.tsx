@@ -111,7 +111,7 @@ export function ShortTermDetails({ evaluation }: { evaluation: Evaluation }) {
         />
         <Row
           label="Marketing per customer"
-          cell={(key) => <Money cents={scenarios[key].cacCents} unknown="—" />}
+          cell={(key) => <Money cents={scenarios[key].cacCents} unknown="Unknown" />}
         />
       </Table>
       <dl className="grid gap-4 sm:grid-cols-3">
@@ -149,7 +149,7 @@ export function Projections({
           <Row
             key={months}
             label={plural(months, "month")}
-            cell={(key) => <Money cents={netCents[key]} unknown="—" />}
+            cell={(key) => <Money cents={netCents[key]} unknown="Unknown" />}
           />
         ))}
       </Table>
