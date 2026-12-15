@@ -6,10 +6,12 @@ import { GATE_ENTER_PATH } from "@/lib/security/preview-gate";
 
 export const metadata: Metadata = { title: "Private preview" };
 
-const PROBLEMS: Record<string, string> = {
-  code: "That code isn't right. Check it and try again.",
-  limit: "Too many tries. Wait 15 minutes, then try again.",
-};
+// A Map, so an address like ?problem=__proto__ finds nothing instead of a
+// built-in value that would break the page.
+const PROBLEMS = new Map([
+  ["code", "That code isn't right. Check it and try again."],
+  ["limit", "Too many tries. Wait 15 minutes, then try again."],
+]);
 
 export default function Page({ searchParams }: PageProps<"/preview-access">) {
   return (
@@ -21,7 +23,7 @@ export default function Page({ searchParams }: PageProps<"/preview-access">) {
       </p>
       <Suspense fallback={<CodeForm />}>
         {searchParams.then(({ problem }) => (
-          <CodeForm error={PROBLEMS[String(problem)]} />
+          <CodeForm error={PROBLEMS.get(String(problem))} />
         ))}
       </Suspense>
     </>

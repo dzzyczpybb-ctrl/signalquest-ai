@@ -27,6 +27,10 @@ After a yes:
 
 ## Phase 4: so far
 
+### Security audit and launch basics (2026-12-14)
+
+Decision T38. A full audit of every way into the app found one real problem, now fixed: a crafted link could break the access-code page. Two suspected problems were proved wrong. A friendly error page now covers the home, sign-in and access-code pages. Checks: `npm test` 267 passed, lint clean, `npm run test:e2e` 96 passed (3 new), `npm run test:isolation` 60 passed, `npm audit` 0, no keys in any commit.
+
 ### Compared tests side by side (2026-12-14)
 
 Decision T37. The results page now has a table with one column per test, best first, so each number can be read across instead of scrolling between stacked cards. Each column has its own plan button. On phones, two tests fit on screen and the table scrolls sideways. The full low/likely/high tables are in one closed section, "Every number for each test". A reel about "vibe-coded apps costing $100,000" was checked too: its caption points to the same five problems as decision T34, so nothing new to fix. Checks: `npm test` 267 passed, lint clean, `npm run test:e2e` 92 passed and 1 failed, the known Safari map flake ("Worker failed to load"), which passed 3 of 3 when re-run. Checked by eye at 375, 768 and 1280px, light and dark.

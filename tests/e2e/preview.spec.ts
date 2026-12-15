@@ -130,6 +130,14 @@ test("opens with the right code", async ({ page, context }) => {
   expect(pass.value).not.toContain(CODE);
 });
 
+test("a made-up message in the address can't break the code page", async ({ page }) => {
+  for (const problem of ["__proto__", "constructor", "toString", "nonsense"]) {
+    await page.goto(`/preview-access?problem=${problem}`);
+    await expect(page.getByLabel("Access code")).toBeVisible();
+    await expect(page.getByText("That code isn't right.")).toHaveCount(0);
+  }
+});
+
 test("stops guessing after ten tries, even with the right code", async ({ request }) => {
   const guess = async (code: string) =>
     (
