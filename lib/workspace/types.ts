@@ -136,6 +136,8 @@ export const experimentSchema = z.object({
     extraCostsCents: z.number(),
     plannedExposure: count,
     evaluation: snapshot<Evaluation>(),
+    /** The idea from lib/ideas, when the test was set up step by step. */
+    idea: z.string().max(40).optional(),
   }),
   shifts: z.array(shiftSchema),
   result: resultSchema.nullable(),

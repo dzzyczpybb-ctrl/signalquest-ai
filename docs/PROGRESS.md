@@ -1,8 +1,13 @@
 # Progress
 
-**Last updated:** 2026-12-13
+**Last updated:** 2026-12-14
 
-**Now:** Phase 4 is in progress. The Irvine map, the security work, the new look (redesign step 1) and clickable streets are built and tested. Nothing is online. All of it is on `main` (merged 2026-12-13 with the founder's approval).
+**Now:** Phase 4 is in progress. The Irvine map, the security work, the new look (redesign step 1) and clickable streets are built and tested, and on `main`. The step-by-step test setup (simpler-app part 1) is built and tested on branch `guided-setup`, waiting for the founder to try it. Nothing is online.
+
+**Simpler app plan, approved by the founder on 2026-12-14 one part at a time:**
+1. Start a test one step at a time, with more marketing ideas and "Plan it for me". **Done in the demos.** Next: the founder tries it, then decides whether real accounts get it.
+2. Easier logging (a "Log today" button with + and − counters, finishing in about 3 questions) and results that lead with a plain answer. Needs a yes.
+3. A real AI helper (flyer wording, plain explanations, looking up ideas). Needs a price and terms check, then a yes.
 
 **Next step:** the founder picks one. Each needs a yes:
 - Put the preview online. **Not approved. On 2026-12-13 the founder chose to keep the app on this Mac for now. When it does go online, only they and their mentor should have the code. Wait for them to bring it up.** Run the dry run again first, because the new look and the streets added files.
@@ -21,6 +26,22 @@ After a yes:
 **Waiting on the founder:** set the minimum password length to 10 in Supabase (Authentication, then Sign In / Providers, then Email). The app already checks this. Supabase's own setting is a second lock.
 
 ## Phase 4: so far
+
+### Start a test, one step at a time (simpler app, part 1)
+
+In both demos. Real accounts still show Compare tests. Decisions T31 and T32.
+
+- Menu item and dashboard button "Start a test", at `/demo/<name>/start`. Five steps: idea, area, size, customer guess, check. Each asks one thing, with a starting answer filled in. Back, Next and "Skip to my plan" on every step.
+- `lib/ideas/catalog.ts`: 11 ideas in three groups, five free tips, and the sources (checked 2026-12-14). Every starting number says where it came from.
+- `lib/ideas/plan.ts`: "Plan it for me" picks an untested area with the most homes, fits the size to the budget, and makes a guess from the idea's rates or from past results. Before an idea is chosen, the engine ranks the three good first ideas.
+- The check step shows the engine's answer in plain words and four boxes: nobody signs up, goes badly, most likely, goes well. Each says "gain" or "loss", not just a color.
+- Saving uses a new `planTest` action, checked by the engine, which keeps the idea in the frozen forecast. Test titles use the idea's short name, such as "Bin-day flyers in Northwood". The test page lists the idea's steps.
+- With our cautious starting rates and the trash-can placeholder prices, none of the good first ideas is expected to pay off in 30 days, so "Plan it for me" offers the cheapest way to learn and says so. Real rates from the founder would change this.
+- The server doesn't accept `planTest` yet, so accounts can't use it until that's approved.
+
+Checks run on 2026-12-14: `npm test` 261 passed (17 new), lint and types clean, `npm run test:e2e` 63 passed and the 3 new step-by-step runs failed on a test that was too loose. Fixed, then the new tests and the page-fit test passed in all three browsers (9 of 9). Looked at at 375, 768 and 1280px, light and dark, with no sideways scrolling or console errors. No database changes.
+
+Not tested: a real phone or a screen reader.
 
 ### Streets covered
 

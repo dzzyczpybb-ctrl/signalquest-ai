@@ -1,4 +1,8 @@
-import { rankCandidates } from "@/lib/engine";
+import {
+  rankCandidates,
+  type BusinessEconomics,
+  type RankedCandidate,
+} from "@/lib/engine";
 import { activeExperiment } from "./selectors";
 import type {
   Business,
@@ -18,6 +22,15 @@ export type WorkspaceAction =
   | {
       type: "savePlan";
       candidateId: string;
+      experimentId: string;
+      promoCode: string;
+      at: string;
+    }
+  /** Plans one test set up step by step, checked on its own. */
+  | {
+      type: "planTest";
+      candidate: LabCandidate;
+      ideaId: string;
       experimentId: string;
       promoCode: string;
       at: string;
@@ -59,6 +72,49 @@ function changeExperiment(
     ...state,
     experiments: upsert(state.experiments, { ...target, ...change(target) }),
   };
+}
+
+/** Adds a planned experiment with its forecast frozen. */
+function addPlan(
+  state: Workspace,
+  plan: {
+    planned: LabCandidate;
+    ranked: RankedCandidate;
+    economics: BusinessEconomics;
+    ruleVersion: string;
+    experimentId: string;
+    promoCode: string;
+    at: string;
+    idea?: string;
+  },
+): Workspace {
+  const { planned, ranked } = plan;
+  const experiment: Experiment = {
+    id: plan.experimentId,
+    channel: planned.channel,
+    neighborhoodId: planned.neighborhoodId,
+    neighborhoodName:
+      state.neighborhoods.find(({ id }) => id === planned.neighborhoodId)
+        ?.name ?? "Unknown area",
+    status: "planned",
+    createdAt: plan.at,
+    startDate: null,
+    endDate: null,
+    promoCode: plan.promoCode,
+    forecast: {
+      ruleVersion: plan.ruleVersion,
+      economics: plan.economics,
+      // Ranked candidates always have both costs.
+      marketingSpendCents: planned.marketingSpendCents!,
+      extraCostsCents: planned.extraCostsCents!,
+      plannedExposure: planned.plannedExposure,
+      evaluation: ranked.evaluation,
+      ...(plan.idea && { idea: plan.idea }),
+    },
+    shifts: [],
+    result: null,
+  };
+  return { ...state, experiments: [...state.experiments, experiment] };
 }
 
 /**
@@ -115,32 +171,36 @@ export function workspaceReducer(
       );
       if (!comparison || !ranked || !planned || activeExperiment(state))
         return state;
-
-      const experiment: Experiment = {
-        id: action.experimentId,
-        channel: planned.channel,
-        neighborhoodId: planned.neighborhoodId,
-        neighborhoodName:
-          state.neighborhoods.find(({ id }) => id === planned.neighborhoodId)
-            ?.name ?? "Unknown area",
-        status: "planned",
-        createdAt: action.at,
-        startDate: null,
-        endDate: null,
+      return addPlan(state, {
+        planned,
+        ranked,
+        economics: comparison.economics,
+        ruleVersion: comparison.result.ruleVersion,
+        experimentId: action.experimentId,
         promoCode: action.promoCode,
-        forecast: {
-          ruleVersion: comparison.result.ruleVersion,
-          economics: comparison.economics,
-          // Ranked candidates always have both costs.
-          marketingSpendCents: planned.marketingSpendCents!,
-          extraCostsCents: planned.extraCostsCents!,
-          plannedExposure: planned.plannedExposure,
-          evaluation: ranked.evaluation,
-        },
-        shifts: [],
-        result: null,
-      };
-      return { ...state, experiments: [...state.experiments, experiment] };
+        at: action.at,
+      });
+    }
+
+    case "planTest": {
+      const { economics, limits } = state.business;
+      const planned = action.candidate;
+      const result = rankCandidates({ economics, limits, candidates: [planned] });
+      const [ranked] = result.ranked;
+      const hasArea = state.neighborhoods.some(
+        ({ id }) => id === planned.neighborhoodId,
+      );
+      if (!ranked || !hasArea || activeExperiment(state)) return state;
+      return addPlan(state, {
+        planned,
+        ranked,
+        economics,
+        ruleVersion: result.ruleVersion,
+        experimentId: action.experimentId,
+        promoCode: action.promoCode,
+        at: action.at,
+        idea: action.ideaId,
+      });
     }
 
     case "startExperiment":

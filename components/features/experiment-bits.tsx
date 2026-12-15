@@ -5,6 +5,7 @@ import {
   observedNet,
   type ForecastComparison,
 } from "@/lib/engine";
+import { findIdea } from "@/lib/ideas/catalog";
 import { CHANNEL_LABEL, STATUS_LABEL } from "@/lib/labels";
 import type { Experiment } from "@/lib/workspace/types";
 
@@ -27,8 +28,12 @@ export function StatusBadge({ status }: { status: Experiment["status"] }) {
 export function experimentTitle({
   channel,
   neighborhoodName,
-}: Pick<Experiment, "channel" | "neighborhoodName">): string {
-  return `${CHANNEL_LABEL[channel]} in ${neighborhoodName}`;
+  forecast,
+}: Pick<Experiment, "channel" | "neighborhoodName"> & {
+  forecast?: { idea?: string };
+}): string {
+  const idea = findIdea(forecast?.idea);
+  return `${idea?.short ?? CHANNEL_LABEL[channel]} in ${neighborhoodName}`;
 }
 
 export const COMPARISON_TEXT: Record<ForecastComparison, string> = {

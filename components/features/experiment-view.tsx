@@ -14,6 +14,7 @@ import { TextField } from "@/components/ui/fields";
 import { PageHeader } from "@/components/workspace/page-header";
 import { useWorkspace } from "@/components/workspace/workspace-context";
 import { observedCac } from "@/lib/engine";
+import { findIdea } from "@/lib/ideas/catalog";
 import {
   UNKNOWN,
   formatCents,
@@ -224,6 +225,7 @@ export function ExperimentView({ id }: { id: string }) {
 
   const { status, forecast, startDate, endDate, promoCode, channel } = experiment;
   const days = daysRun(startDate, endDate);
+  const idea = findIdea(forecast.idea);
 
   return (
     <>
@@ -259,11 +261,24 @@ export function ExperimentView({ id }: { id: string }) {
           </Alert>
         )}
 
+        {idea && (status === "planned" || status === "running") && (
+          <Card labelledBy="how-title">
+            <SectionTitle id="how-title">How to run it</SectionTitle>
+            <ol className="mt-3 max-w-prose list-decimal space-y-1 pl-5">
+              {idea.steps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+          </Card>
+        )}
+
         <Card labelledBy="measure-title">
           <SectionTitle id="measure-title">How to measure it</SectionTitle>
           <p className="mt-1 max-w-prose text-muted">
-            Ask every new customer for this code, or ask how they heard about
-            you. If you can&apos;t tell which customers came from this test, we
+            {idea
+              ? idea.measure
+              : "Ask every new customer for this code, or ask how they heard about you."}{" "}
+            If you can&apos;t tell which customers came from this test, we
             won&apos;t learn from it.
           </p>
           <p className="mt-3">

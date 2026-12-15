@@ -9,6 +9,48 @@ for (const workspace of ["trash-can-cleaning", "lawn-care"])
     await expect(inside.getByText("$55").first()).toBeVisible();
   });
 
+test("a test can be set up one step at a time", async ({ inside }) => {
+  const demo = "/demo/trash-can-cleaning";
+  await inside.goto(demo);
+  await inside.getByRole("link", { name: "Start a test" }).first().click();
+  await inside.getByRole("button", { name: /^Flyers on bins on trash day/ }).click();
+
+  await expect(
+    inside.getByRole("heading", { name: /Where do you want to try it/ }),
+  ).toBeFocused();
+  await expect(inside.getByRole("radio", { name: /Woodbridge/ })).toBeChecked();
+  await inside.getByRole("button", { name: "Next" }).click();
+
+  await inside.getByLabel("How many homes?").fill("500");
+  await expect(inside.getByLabel("Marketing spend")).toHaveValue("100");
+  await inside.getByRole("button", { name: "Next" }).click();
+
+  await expect(inside.getByLabel("Most likely")).toHaveValue("2");
+  await inside.getByRole("button", { name: "Check my plan" }).click();
+  await expect(
+    inside.getByRole("heading", { name: "Bin-day flyers in Woodbridge" }),
+  ).toBeVisible();
+  await expect(inside.getByText("Not expected to pay off in 30 days")).toBeVisible();
+
+  await inside.getByRole("button", { name: "Save this plan anyway" }).click();
+  await inside.getByRole("dialog").getByRole("button", { name: "Save it anyway" }).click();
+  await expect(
+    inside.getByRole("heading", { level: 1, name: "Bin-day flyers in Woodbridge" }),
+  ).toBeVisible();
+  await expect(inside.getByRole("heading", { name: "How to run it" })).toBeVisible();
+  await inside.reload();
+  await expect(inside.getByText("Print the promo code on every flyer")).toBeVisible();
+});
+
+test("plan it for me fills in every step, and says why", async ({ inside }) => {
+  await inside.goto("/demo/trash-can-cleaning/start");
+  await inside.getByRole("button", { name: "Plan it for me" }).click();
+  await expect(inside.getByText("We filled this in for you")).toBeVisible();
+  await expect(inside.getByText(/cheapest way to learn/)).toBeVisible();
+  await inside.getByRole("button", { name: "Change where" }).click();
+  await expect(inside.getByRole("radio", { checked: true })).toHaveCount(1);
+});
+
 test("the map draws, and choosing an area is remembered", async ({ inside }) => {
   await inside.goto("/demo/trash-can-cleaning/neighborhoods");
   await expect(inside.getByText("3 of 34")).toBeVisible();
@@ -176,6 +218,7 @@ test("every page fits the screen and can be used", async ({ inside }) => {
     "/demo",
     demo,
     `${demo}/neighborhoods`,
+    `${demo}/start`,
     `${demo}/lab`,
     `${demo}/recommendation`,
     `${demo}/history`,

@@ -2,6 +2,7 @@
 
 import {
   ChartLine,
+  CirclePlus,
   ClipboardPen,
   LayoutDashboard,
   MapPinned,
@@ -25,24 +26,39 @@ const NAV = [
   { path: "/settings", label: "Settings", short: "Settings", icon: Settings },
 ];
 
-function currentPath(pathname: string, basePath: string): string {
+/** Where setting up a test starts step by step. The demo only, for now. */
+const GUIDED_NAV = NAV.map((item) =>
+  item.path === "/lab"
+    ? { path: "/start", label: "Start a test", short: "Start", icon: CirclePlus }
+    : item,
+);
+
+type NavItem = (typeof NAV)[number];
+
+function currentPath(
+  pathname: string,
+  basePath: string,
+  nav: readonly NavItem[],
+): string {
   const path = pathname.slice(basePath.length);
+  const setUp = nav.some((item) => item.path === "/start") ? "/start" : "/lab";
   // A recommendation is the result of comparing tests.
-  if (path.startsWith("/recommendation")) return "/lab";
+  if (path.startsWith("/recommendation") || path.startsWith("/lab"))
+    return setUp;
   if (path.startsWith("/experiments")) return "/history";
   return path;
 }
 
-function SideLinks({
-  basePath,
-  current,
-}: {
+interface LinksProps {
   basePath: string;
+  nav: readonly NavItem[];
   current?: string;
-}) {
+}
+
+function SideLinks({ basePath, nav, current }: LinksProps) {
   return (
     <ul className="space-y-1">
-      {NAV.map(({ path, label, icon: Icon }) => (
+      {nav.map(({ path, label, icon: Icon }) => (
         <li key={path}>
           <Link
             href={`${basePath}${path}`}
@@ -62,16 +78,10 @@ function SideLinks({
   );
 }
 
-function BottomLinks({
-  basePath,
-  current,
-}: {
-  basePath: string;
-  current?: string;
-}) {
+function BottomLinks({ basePath, nav, current }: LinksProps) {
   return (
     <ul className="grid grid-cols-5">
-      {NAV.map(({ path, label, short, icon: Icon }) => (
+      {nav.map(({ path, label, short, icon: Icon }) => (
         <li key={path}>
           <Link
             href={`${basePath}${path}`}
@@ -97,26 +107,34 @@ function BottomLinks({
 /** The path isn't known while the page shell is being prerendered. */
 function WithCurrentPath({
   basePath,
+  nav,
   links: Links,
 }: {
   basePath: string;
+  nav: readonly NavItem[];
   links: typeof SideLinks;
 }) {
   return (
-    <Links basePath={basePath} current={currentPath(usePathname(), basePath)} />
+    <Links
+      basePath={basePath}
+      nav={nav}
+      current={currentPath(usePathname(), basePath, nav)}
+    />
   );
 }
 
 function NavLinks({
   basePath,
+  nav,
   links: Links,
 }: {
   basePath: string;
+  nav: readonly NavItem[];
   links: typeof SideLinks;
 }) {
   return (
-    <Suspense fallback={<Links basePath={basePath} />}>
-      <WithCurrentPath basePath={basePath} links={Links} />
+    <Suspense fallback={<Links basePath={basePath} nav={nav} />}>
+      <WithCurrentPath basePath={basePath} nav={nav} links={Links} />
     </Suspense>
   );
 }
@@ -126,9 +144,12 @@ export function AppShell({
   footer,
   logHref,
   workspace,
+  guided = false,
   children,
 }: {
   basePath: string;
+  /** Shows "Start a test", the step-by-step setup, instead of "Compare tests". */
+  guided?: boolean;
   /** Workspace name and account links, at the bottom of the sidebar. */
   footer: ReactNode;
   /** Where to log results for the running experiment, if there is one. */
@@ -137,6 +158,7 @@ export function AppShell({
   workspace?: Workspace;
   children: ReactNode;
 }) {
+  const nav = guided ? GUIDED_NAV : NAV;
   return (
     <div className="flex min-h-dvh flex-1 flex-col lg:flex-row print:block">
       <a
@@ -154,7 +176,7 @@ export function AppShell({
           <Logo />
         </Link>
         <nav aria-label="Main" className="mt-4 flex-1">
-          <NavLinks basePath={basePath} links={SideLinks} />
+          <NavLinks basePath={basePath} nav={nav} links={SideLinks} />
         </nav>
         <div className="border-t border-line px-3 pt-4">{footer}</div>
       </aside>
@@ -171,7 +193,7 @@ export function AppShell({
             <QuickSearch
               workspace={workspace}
               basePath={basePath}
-              pages={NAV}
+              pages={guided ? [...GUIDED_NAV, NAV[2]] : NAV}
             />
           )}
           <div className="flex items-center gap-2 lg:ml-auto">
@@ -198,7 +220,7 @@ export function AppShell({
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
       >
-        <NavLinks basePath={basePath} links={BottomLinks} />
+        <NavLinks basePath={basePath} nav={nav} links={BottomLinks} />
       </nav>
     </div>
   );

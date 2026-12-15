@@ -82,6 +82,7 @@ function write(supabase: Client, next: Workspace, action: WorkspaceAction) {
         .from("recommendations")
         .insert(fromComparison(businessId, next.comparison!));
     case "savePlan":
+    case "planTest":
       return supabase
         .from("experiments")
         .insert(fromPlan(businessId, experiment(action.experimentId)));

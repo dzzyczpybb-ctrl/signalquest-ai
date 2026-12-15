@@ -27,7 +27,6 @@ import {
   plural,
   todayIso,
 } from "@/lib/format";
-import { CHANNEL_LABEL } from "@/lib/labels";
 import { coverageOf, type ZoneCoverage } from "@/lib/map/coverage";
 import { irvine } from "@/lib/map/irvine";
 import {
@@ -106,6 +105,7 @@ function focusFor(
   state: Workspace,
   ready: boolean,
   progress: TestProgress | null,
+  guided: boolean,
 ): Focus {
   const active = activeExperiment(state);
   if (!ready)
@@ -136,6 +136,14 @@ function focusFor(
       action: "See recommendation",
       href: "/recommendation",
       second: { action: "Edit tests", href: "/lab" },
+    };
+  if (guided)
+    return {
+      title: "Know what to test next",
+      text: "Pick a marketing idea and we'll walk you through a small test, one question at a time.",
+      action: "Start a test",
+      href: "/start",
+      second: { action: "Compare ideas yourself", href: "/lab" },
     };
   return {
     title: "Know what to test next",
@@ -245,7 +253,7 @@ function ProgressBars({
 }
 
 export function DashboardView() {
-  const { state, basePath, dataNote } = useWorkspace();
+  const { state, basePath, dataNote, guided } = useWorkspace();
   const router = useRouter();
   const { business } = state;
   const worth = customerWorth(business.economics);
@@ -255,7 +263,7 @@ export function DashboardView() {
   const active = activeExperiment(state);
   const progress =
     active?.status === "running" ? testProgress(active, todayIso()) : null;
-  const focus = focusFor(state, isReady, progress);
+  const focus = focusFor(state, isReady, progress, guided ?? false);
 
   const completed = finishedExperiments(state).filter(
     ({ status }) => status === "completed",
@@ -461,8 +469,7 @@ function RecentResults({ recent }: { recent: Experiment[] }) {
                   >
                     <span>
                       <span className="block font-medium">
-                        {CHANNEL_LABEL[experiment.channel]} in{" "}
-                        {experiment.neighborhoodName}
+                        {experimentTitle(experiment)}
                       </span>
                       <span className="text-sm text-muted">
                         Finished {formatDate(experiment.endDate)} ·{" "}
