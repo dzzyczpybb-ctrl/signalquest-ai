@@ -85,7 +85,8 @@ function BottomLinks({ basePath, nav, current }: LinksProps) {
         <li key={path}>
           <Link
             href={`${basePath}${path}`}
-            aria-label={label}
+            // Starts with the word shown, so voice control can find it.
+            aria-label={label.startsWith(short) ? label : `${short}, ${label}`}
             aria-current={current === path ? "page" : undefined}
             className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs ${
               current === path ? "font-semibold text-signal" : "text-muted"

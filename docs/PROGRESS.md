@@ -29,7 +29,7 @@ After a yes:
 
 ### Checked against five common app disasters (2026-12-14)
 
-Open database, surprise hosting bills, runaway cloud costs, accessibility lawsuits and texting law. Details and sources in decision T34. Only change: a texting safety tip and safer wording in "Friends and family". Still open: an automatic accessibility scanner, which needs the founder's yes for a new package.
+Open database, surprise hosting bills, runaway cloud costs, accessibility lawsuits and texting law. Details and sources in decision T34. Only change: a texting safety tip and safer wording in "Friends and family". Then the founder approved an automatic accessibility scanner (axe, decision T35). It runs with `npm run test:e2e` and found one problem, now fixed: the search box and the phone bar's "Home" were named differently for screen readers than on screen. Checks run: `npm test` 267 passed, lint clean, `npm run test:e2e` 81 passed (12 of them new scans), `npm run test:isolation` 60 passed.
 
 ### Easier logging and plain answers (simpler app, part 2)
 

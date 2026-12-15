@@ -199,7 +199,7 @@ test("search jumps to pages and to areas on the map", async ({ inside }) => {
   await expect(inside).toHaveURL(/\/neighborhoods$/);
   await expect(inside.getByRole("heading", { name: "Great Park", exact: true })).toBeVisible();
 
-  await inside.getByRole("button", { name: "Search", exact: true }).click();
+  await inside.getByRole("button", { name: "Search pages, tests and areas" }).click();
   await box.fill("zzz");
   await expect(inside.getByText("Nothing matches")).toBeVisible();
   await box.fill("sett");

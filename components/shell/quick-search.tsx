@@ -104,15 +104,18 @@ export function QuickSearch({
     <>
       <button
         type="button"
-        aria-label="Search"
         aria-keyshortcuts="Meta+K Control+K"
         onClick={open}
         className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2.5 rounded-button border border-line bg-canvas text-muted hover:border-muted/70 sm:w-80 sm:justify-start sm:px-3.5"
       >
         <Search aria-hidden className="size-[1.125rem] shrink-0" />
-        <span className="hidden sm:inline">Search pages, tests and areas</span>
+        {/* The name matches the words shown, so voice control can find it. */}
+        <span className="sr-only sm:not-sr-only">Search pages, tests and areas</span>
         {shortcut && (
-          <kbd className="ml-auto hidden rounded border border-line bg-surface px-1.5 font-sans text-xs lg:inline">
+          <kbd
+            aria-hidden
+            className="ml-auto hidden rounded border border-line bg-surface px-1.5 font-sans text-xs lg:inline"
+          >
             {shortcut}
           </kbd>
         )}
