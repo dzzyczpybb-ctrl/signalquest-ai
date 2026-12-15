@@ -1,5 +1,6 @@
 "use client";
 
+import { TrendingDown, TrendingUp } from "lucide-react";
 import { useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
@@ -100,7 +101,7 @@ function StartCard({ experiment }: { experiment: Experiment }) {
 }
 
 function RunningCard({ experiment }: { experiment: Experiment }) {
-  const { basePath } = useWorkspace();
+  const { basePath, guided } = useWorkspace();
   const day = Math.max(daysRun(experiment.startDate, todayIso()) ?? 1, 1);
   return (
     <Card labelledBy="running-title">
@@ -110,12 +111,9 @@ function RunningCard({ experiment }: { experiment: Experiment }) {
           : `Day ${day} of ${MEASUREMENT_DAYS}`}
       </SectionTitle>
       <p className="mt-1 max-w-prose text-muted">
-        {experiment.shifts.length === 0
-          ? "You haven't logged any shifts yet."
-          : `You've logged ${plural(experiment.shifts.length, "shift")}.`}{" "}
-        {day > MEASUREMENT_DAYS
-          ? "Add your final results to finish."
-          : "Log each shift, then add your final results when the test ends."}
+        {guided
+          ? `${experiment.shifts.length === 0 ? "You haven't logged anything yet." : `You've logged ${plural(experiment.shifts.length, "day")}.`} ${day > MEASUREMENT_DAYS ? "Finish the test to see how it did." : "Tap Log results each day you work on it, then finish the test at the end."}`
+          : `${experiment.shifts.length === 0 ? "You haven't logged any shifts yet." : `You've logged ${plural(experiment.shifts.length, "shift")}.`} ${day > MEASUREMENT_DAYS ? "Add your final results to finish." : "Log each shift, then add your final results when the test ends."}`}
       </p>
       <div className="mt-4 flex flex-wrap gap-3">
         <ButtonLink href={`${basePath}/experiments/${experiment.id}/log`}>
@@ -128,40 +126,33 @@ function RunningCard({ experiment }: { experiment: Experiment }) {
 }
 
 function OutcomeCard({ experiment }: { experiment: Experiment }) {
+  const { guided } = useWorkspace();
   const { result, forecast, channel } = experiment;
   if (!result) return null;
   const { actual, comparison } = netOutcome(experiment);
   const { low, base, high } = forecast.evaluation.scenarios;
 
-  return (
-    <Card labelledBy="outcome-title">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <SectionTitle id="outcome-title">Forecast and actual result</SectionTitle>
-        <RangeLegend />
-      </div>
-      <div className="mt-5 grid gap-6 lg:grid-cols-2">
-        <RangeBar
-          label="Net after costs"
-          money
-          low={low.netCents}
-          base={base.netCents}
-          high={high.netCents}
-          actual={actual}
-        />
-        <RangeBar
-          label="New customers"
-          low={low.customers}
-          base={base.customers}
-          high={high.customers}
-          actual={result.payingCustomers}
-        />
-      </div>
-      <p className="mt-4 font-medium">
-        {comparison
-          ? `${COMPARISON_TEXT[comparison]}.`
-          : "Some amounts are unknown, so we can't work out the actual net."}
-      </p>
-
+  const netBar = (
+    <RangeBar
+      label="Net after costs"
+      money
+      low={low.netCents}
+      base={base.netCents}
+      high={high.netCents}
+      actual={actual}
+    />
+  );
+  const customerBar = (
+    <RangeBar
+      label="New customers"
+      low={low.customers}
+      base={base.customers}
+      high={high.customers}
+      actual={result.payingCustomers}
+    />
+  );
+  const numbers = (
+    <>
       <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-line pt-6 lg:grid-cols-4">
         <Stat label="Revenue" value={formatCents(result.revenueCents)} />
         <Stat label="Direct costs" value={formatCents(result.directCostsCents)} />
@@ -200,6 +191,77 @@ function OutcomeCard({ experiment }: { experiment: Experiment }) {
         .
       </p>
       {result.notes && <p className="mt-2 text-muted">Notes: {result.notes}</p>}
+    </>
+  );
+
+  if (guided) {
+    const paid = actual !== null && actual > 0;
+    const Icon = paid ? TrendingUp : TrendingDown;
+    return (
+      <Card
+        labelledBy="outcome-title"
+        className={paid ? "border-signal!" : "border-gold!"}
+      >
+        {actual !== null && (
+          <p
+            className={`flex items-center gap-2 font-medium ${paid ? "text-signal" : "text-warning-text"}`}
+          >
+            <Icon aria-hidden className="size-5" />
+            {paid ? "It paid off" : actual === 0 ? "It broke even" : "It didn't pay off"}
+          </p>
+        )}
+        <h2 id="outcome-title" className="mt-1 text-title font-semibold">
+          {actual === null
+            ? "We can't work out what it made"
+            : actual > 0
+              ? `You made ${formatCents(actual)} after costs`
+              : actual < 0
+                ? `You're down ${formatCents(-actual)} after costs`
+                : "You got back what you spent"}
+        </h2>
+        <p className="mt-1 max-w-prose text-muted">
+          {actual === null
+            ? "Some amounts are unknown. "
+            : comparison === "below"
+              ? "That's less than you expected. "
+              : comparison === "above"
+                ? "That's better than you expected. "
+                : "That's about what you expected. "}
+          {result.payingCustomers === null
+            ? "The number of new customers is unknown."
+            : `${plural(result.payingCustomers, "new customer")}, where you expected about ${formatNumber(base.customers)}.`}
+        </p>
+        <div className="mt-5 max-w-xl">{netBar}</div>
+        <details className="mt-5 border-t border-line pt-3">
+          <summary className="flex min-h-11 cursor-pointer items-center font-medium text-signal">
+            See all the numbers
+          </summary>
+          <div className="mt-3 flex justify-end">
+            <RangeLegend />
+          </div>
+          <div className="mt-3 max-w-xl">{customerBar}</div>
+          {numbers}
+        </details>
+      </Card>
+    );
+  }
+
+  return (
+    <Card labelledBy="outcome-title">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SectionTitle id="outcome-title">Forecast and actual result</SectionTitle>
+        <RangeLegend />
+      </div>
+      <div className="mt-5 grid gap-6 lg:grid-cols-2">
+        {netBar}
+        {customerBar}
+      </div>
+      <p className="mt-4 font-medium">
+        {comparison
+          ? `${COMPARISON_TEXT[comparison]}.`
+          : "Some amounts are unknown, so we can't work out the actual net."}
+      </p>
+      {numbers}
     </Card>
   );
 }

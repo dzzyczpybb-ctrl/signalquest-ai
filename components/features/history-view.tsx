@@ -14,7 +14,7 @@ import {
   evidenceFor,
   finishedExperiments,
 } from "@/lib/workspace/selectors";
-import { runningTotal } from "@/lib/workspace/totals";
+import { runningTotal, totalsOf } from "@/lib/workspace/totals";
 import type { Experiment } from "@/lib/workspace/types";
 import {
   COMPARISON_TEXT,
@@ -79,8 +79,37 @@ function ResultRow({
   );
 }
 
+/** All finished tests in one sentence, before any numbers. */
+function PlainSummary({ completed }: { completed: Experiment[] }) {
+  const { net, madeMoney } = totalsOf(completed);
+  const best = completed
+    .map((experiment) => ({ experiment, actual: netOutcome(experiment).actual }))
+    .filter(({ actual }) => actual !== null && actual > 0)
+    .sort((a, b) => b.actual! - a.actual!)[0];
+  return (
+    <Card labelledBy="plain-title">
+      <h2 id="plain-title" className="text-title font-semibold">
+        {net.total === null
+          ? "We can't add up your results yet"
+          : net.total > 0
+            ? `So far, your tests made ${formatCents(net.total)} after costs`
+            : net.total < 0
+              ? `So far, your tests are down ${formatCents(-net.total)} after costs`
+              : "So far, your tests have broken even"}
+      </h2>
+      <p className="mt-1 max-w-prose text-muted">
+        {madeMoney.of > 0 &&
+          `${madeMoney.count} of ${plural(madeMoney.of, "test")} paid off. `}
+        {best &&
+          `Your best was ${experimentTitle(best.experiment)}, at ${formatCents(best.actual)}. `}
+        {missingNote(net.missing) && `${missingNote(net.missing)}.`}
+      </p>
+    </Card>
+  );
+}
+
 export function HistoryView() {
-  const { state, basePath, dataNote } = useWorkspace();
+  const { state, basePath, dataNote, guided } = useWorkspace();
   const finished = finishedExperiments(state);
   const completed = finished.filter(({ status }) => status === "completed");
   const active = activeExperiment(state);
@@ -137,15 +166,21 @@ export function HistoryView() {
           <EmptyState
             title="No results yet"
             action={
-              !active && (
+              !active &&
+              (guided ? (
+                <ButtonLink href={`${basePath}/start`}>Start a test</ButtonLink>
+              ) : (
                 <ButtonLink href={`${basePath}/lab`}>Compare tests</ButtonLink>
-              )
+              ))
             }
           >
             Results appear here once you finish a test.
           </EmptyState>
         ) : (
           <>
+            {guided && completed.length > 0 && (
+              <PlainSummary completed={completed} />
+            )}
             {completed.length > 0 && <ResultMetrics completed={completed} />}
 
             {points.length > 0 && (

@@ -1,4 +1,6 @@
+import { CYCLES_PER_MONTH, resolveEconomics } from "./economics";
 import { marketingCac, roundCents } from "./metrics";
+import type { BusinessEconomics } from "./types";
 
 /** What actually happened over the measurement period. Null means unknown. */
 export interface ActualTotals {
@@ -43,4 +45,50 @@ export function compareWithForecast(
   if (actual < Math.min(...forecast)) return "below";
   if (actual > Math.max(...forecast)) return "above";
   return "within";
+}
+
+/**
+ * What new customers would pay, and cost to serve, at the owner's usual prices
+ * over the measurement period. Used only when the owner confirms that each new
+ * customer paid the usual price, and labeled as worked out from prices.
+ *
+ * One-time jobs count once. Recurring customers count for `months` months.
+ * When the business offers both, `recurringCustomers` says how many chose the
+ * recurring plan; without it the expected share is used. Null when the prices
+ * aren't complete or the counts don't add up.
+ */
+export function takingsAtUsualPrices(
+  economics: BusinessEconomics,
+  customers: number,
+  months = 1,
+  recurringCustomers?: number,
+): { revenueCents: number; directCostsCents: number } | null {
+  const resolved = resolveEconomics(economics);
+  if (!resolved.ok || !(customers >= 0)) return null;
+  const { oneTime, recurring } = economics;
+  let recurringCount = customers * resolved.value.recurringShare;
+  if (oneTime && recurring && recurringCustomers !== undefined) {
+    if (!(recurringCustomers >= 0 && recurringCustomers <= customers))
+      return null;
+    recurringCount = recurringCustomers;
+  }
+  const oneTimeCount = customers - recurringCount;
+  const recurringMonths = recurring
+    ? CYCLES_PER_MONTH[recurring.cycle] * months
+    : 0;
+  const total = (oneTimeCents: number, perCycleCents: number) =>
+    roundCents(
+      oneTimeCount * oneTimeCents +
+        recurringCount * perCycleCents * recurringMonths,
+    );
+  return {
+    revenueCents: total(
+      oneTime?.revenueCents ?? 0,
+      recurring?.revenuePerCycleCents ?? 0,
+    ),
+    directCostsCents: total(
+      oneTime?.directCostCents ?? 0,
+      recurring?.directCostPerCycleCents ?? 0,
+    ),
+  };
 }

@@ -2,11 +2,11 @@
 
 **Last updated:** 2026-12-14
 
-**Now:** Phase 4 is in progress. The Irvine map, the security work, the new look (redesign step 1) and clickable streets are built and tested, and on `main`. The step-by-step test setup (simpler-app part 1) is built and tested on branch `guided-setup`, waiting for the founder to try it. Nothing is online.
+**Now:** Phase 4 is in progress. The Irvine map, the security work, the new look (redesign step 1) and clickable streets are built and tested, and on `main`. The step-by-step test setup and easier logging (simpler-app parts 1 and 2) are built and tested on branch `guided-setup`, waiting for the founder to try them. Nothing is online.
 
 **Simpler app plan, approved by the founder on 2026-12-14 one part at a time:**
 1. Start a test one step at a time, with more marketing ideas and "Plan it for me". **Done in the demos.** Next: the founder tries it, then decides whether real accounts get it.
-2. Easier logging (a "Log today" button with + and − counters, finishing in about 3 questions) and results that lead with a plain answer. Needs a yes.
+2. Easier logging (a "Log today" button with + and − counters, finishing in 3 questions) and results that lead with a plain answer. **Done in the demos.** Next: the founder tries it, then decides whether real accounts get parts 1 and 2 and whether to merge into `main`.
 3. A real AI helper (flyer wording, plain explanations, looking up ideas). Needs a price and terms check, then a yes.
 
 **Next step:** the founder picks one. Each needs a yes:
@@ -26,6 +26,19 @@ After a yes:
 **Waiting on the founder:** set the minimum password length to 10 in Supabase (Authentication, then Sign In / Providers, then Email). The app already checks this. Supabase's own setting is a second lock.
 
 ## Phase 4: so far
+
+### Easier logging and plain answers (simpler app, part 2)
+
+In both demos. Real accounts keep the detailed form. Decision T33.
+
+- Log page: "Log today" with big − and + buttons (`components/ui/counter.tsx`) for new customers and homes or offers, +10 and +50 for homes, and the street list for flyers. Date, people who got in touch, spend and notes are under "More details". Saved days fold into a list with delete.
+- "Finish the test": 1. new customers (follows the daily logs until changed; owners with both plans say how many chose the regular one), 2. how you know (four big choices), 3. did it go as planned (spend, reach and usual price, each a tick that opens fields when unticked). It shows what the test made before you finish.
+- `takingsAtUsualPrices` in `lib/engine/outcome.ts` does the money. Tested in `tests/engine/outcome.test.ts`, including the $55 example.
+- "Use the detailed form" switches to the old form. Shifts and results are saved the same way, so nothing else changed.
+- Test page: a finished test opens with "You made $X after costs" or "You're down $X", whether that's what you expected, and the range picture. "See all the numbers" opens the rest.
+- Results page: one sentence first, such as "So far, your tests made $187.50 after costs", with how many paid off and the best one.
+
+Checks run on 2026-12-14: `npm test` 267 passed, lint and types clean, `npm run test:e2e` built, then all 69 browser tests passed on the final run. The Safari map problem from 2026-12-13 ("Worker failed to load" on Areas) came back: 1 in 10 repeats of the dark mode test, and in 2 of the 5 runs before that. It's in the map, which these parts didn't touch, and its cause still isn't known. Looked at at 768 and 1280px, light and dark, with no sideways scroll or console errors; the counters wrap on narrow phones. No database changes.
 
 ### Start a test, one step at a time (simpler app, part 1)
 

@@ -2,8 +2,7 @@
 
 import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type FormEvent } from "react";
-import { useStreets } from "@/components/map/use-streets";
+import { useState, type FormEvent } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { Alert, Card, EmptyState, SectionTitle } from "@/components/ui/display";
@@ -37,7 +36,8 @@ import type {
   Shift,
 } from "@/lib/workspace/types";
 import { experimentTitle } from "./experiment-bits";
-import { StreetChecklist } from "./street-checklist";
+import { QuickFinish, QuickShift } from "./quick-log";
+import { ShiftStreets } from "./shift-streets";
 
 /** QR codes come in a later release. */
 const ATTRIBUTION_CHOICES: AttributionMethod[] = [
@@ -64,62 +64,6 @@ function blankShift(): Shift {
     payingCustomers: null,
     notes: "",
   };
-}
-
-/** The streets done on one shift. Optional, and folded away until opened. */
-function ShiftStreets({
-  areaId,
-  date,
-  picked,
-  onChange,
-}: {
-  areaId: string;
-  date: string;
-  picked: readonly string[];
-  onChange: (picked: string[]) => void;
-}) {
-  const { state } = useWorkspace();
-  const [isOpen, setIsOpen] = useState(false);
-  const { shapes, hasFailed } = useStreets(isOpen ? areaId : null);
-  const earlier = useMemo(
-    () => new Map(state.streets.map((street) => [street.id, street.date])),
-    [state.streets],
-  );
-  return (
-    <details
-      className="rounded-button border border-line px-4"
-      onToggle={(event) => setIsOpen(event.currentTarget.open)}
-    >
-      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-medium">
-        Which streets did you do? (optional)
-        <span className="shrink-0 text-sm font-normal text-muted">
-          {picked.length > 0 ? `${picked.length} ticked` : "Choose"}
-        </span>
-      </summary>
-      <div className="max-w-md pt-2 pb-4">
-        {shapes ? (
-          <StreetChecklist
-            shapes={shapes}
-            dates={new Map(picked.map((id) => [id, date]))}
-            earlier={earlier}
-            onToggle={(id) =>
-              onChange(
-                picked.includes(id)
-                  ? picked.filter((other) => other !== id)
-                  : [...picked, id],
-              )
-            }
-          />
-        ) : (
-          <p role="status" className="text-muted">
-            {hasFailed
-              ? "The streets didn't load. You can still add the shift, and mark streets later under Areas."
-              : "Loading the streets…"}
-          </p>
-        )}
-      </div>
-    </details>
-  );
 }
 
 function ShiftSection({ experiment }: { experiment: Experiment }) {
@@ -541,7 +485,8 @@ function FinalResults({ experiment }: { experiment: Experiment }) {
 }
 
 export function LogView({ id }: { id: string }) {
-  const { state, basePath } = useWorkspace();
+  const { state, basePath, guided } = useWorkspace();
+  const [isDetailed, setIsDetailed] = useState(false);
   const experiment = state.experiments.find((item) => item.id === id);
 
   if (experiment?.status !== "running")
@@ -577,10 +522,32 @@ export function LogView({ id }: { id: string }) {
         {experimentTitle(experiment)}, started{" "}
         {formatDate(experiment.startDate)}
       </PageHeader>
-      <div className="space-y-6">
-        <ShiftSection experiment={experiment} />
-        <FinalResults experiment={experiment} />
-      </div>
+      {guided && !isDetailed ? (
+        <div className="space-y-6">
+          <QuickShift experiment={experiment} />
+          <QuickFinish experiment={experiment} />
+          <p className="text-muted">
+            Want to enter every number yourself?{" "}
+            <button
+              type="button"
+              className="min-h-11 text-signal underline underline-offset-4"
+              onClick={() => setIsDetailed(true)}
+            >
+              Use the detailed form
+            </button>
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {guided && (
+            <Button variant="secondary" onClick={() => setIsDetailed(false)}>
+              Back to the quick form
+            </Button>
+          )}
+          <ShiftSection experiment={experiment} />
+          <FinalResults experiment={experiment} />
+        </div>
+      )}
     </>
   );
 }

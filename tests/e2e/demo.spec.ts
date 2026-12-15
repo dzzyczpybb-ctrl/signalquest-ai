@@ -42,6 +42,48 @@ test("a test can be set up one step at a time", async ({ inside }) => {
   await expect(inside.getByText("Print the promo code on every flyer")).toBeVisible();
 });
 
+test("a day is logged with big buttons, and finishing takes three questions", async ({
+  inside,
+}) => {
+  const demo = "/demo/trash-can-cleaning";
+  await inside.goto(`${demo}/start`);
+  await inside.getByRole("button", { name: "Plan it for me" }).click();
+  // Door hangers next to customers: $10 for 50 homes.
+  await inside.getByRole("button", { name: "Save this plan anyway" }).click();
+  await inside.getByRole("dialog").getByRole("button", { name: "Save it anyway" }).click();
+  await inside.getByRole("button", { name: "Start test", exact: true }).click();
+  await inside.getByRole("link", { name: "Log results" }).last().click();
+
+  const more = (name: string) =>
+    inside.getByRole("button", { name: `One more: ${name}`, exact: true });
+  await more("New customers").click();
+  await more("New customers").click();
+  await more("New customers").click();
+  await inside.getByRole("button", { name: "Add 50: Homes reached" }).click();
+  await inside.getByRole("button", { name: "Save today" }).click();
+  await expect(inside.getByText("3 new customers and 50 homes saved for today.")).toBeVisible();
+  await expect(inside.getByText("So far: 3 new customers · 50 homes · 1 day.")).toBeVisible();
+
+  await expect(inside.getByText("Your daily logs add up to 3.")).toBeVisible();
+  await inside.getByText("They gave the promo code").click();
+  // $150 at the usual price, $45 to do the work, $10 of door hangers.
+  await expect(inside.getByText("You made $95 after costs")).toBeVisible();
+  await expectUsable(inside);
+  await inside.getByRole("button", { name: "Finish test" }).click();
+  await inside.getByRole("dialog").getByRole("button", { name: "Finish test" }).click();
+
+  await expect(
+    inside.getByRole("heading", { name: "You made $95 after costs" }),
+  ).toBeVisible();
+  await expect(inside.getByText("It paid off")).toBeVisible();
+  await inside.getByText("See all the numbers").click();
+  await expect(inside.getByText("$150", { exact: true })).toBeVisible();
+  await inside.goto(`${demo}/history`);
+  await expect(
+    inside.getByRole("heading", { name: "So far, your tests made $95 after costs" }),
+  ).toBeVisible();
+});
+
 test("plan it for me fills in every step, and says why", async ({ inside }) => {
   await inside.goto("/demo/trash-can-cleaning/start");
   await inside.getByRole("button", { name: "Plan it for me" }).click();
@@ -139,8 +181,9 @@ test("streets can be marked while logging a shift", async ({ inside }) => {
   await streets.nth(1).check();
   await expect(inside.getByText("2 ticked")).toBeVisible();
   await expectUsable(inside);
-  await inside.getByLabel("Homes reached").first().fill("40");
-  await inside.getByRole("button", { name: "Add shift" }).click();
+  await inside.getByRole("textbox", { name: "Homes reached", exact: true }).fill("40");
+  await inside.getByRole("button", { name: "Save today" }).click();
+  await expect(inside.getByText("0 new customers and 40 homes saved for today.")).toBeVisible();
   await expect(inside.getByText("2 ticked")).toBeHidden();
   await inside.goto(`${demo}/neighborhoods`);
   await expect(inside.getByText(/ 2 of \d+ streets$/)).toBeVisible();

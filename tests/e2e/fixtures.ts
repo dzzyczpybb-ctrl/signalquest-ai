@@ -46,6 +46,12 @@ export async function runOneTest(page: Page, basePath: string) {
   await page.getByRole("button", { name: /^Plan this test: / }).first().click();
   await button("Start test").click();
   await page.getByRole("link", { name: "Log results" }).last().click();
+  // The demos open the quick form. This loop checks the detailed one.
+  await expect(
+    page.getByRole("heading", { name: /^(Log today|Log a shift)$/ }),
+  ).toBeVisible();
+  const detailed = page.getByRole("button", { name: "Use the detailed form" });
+  if (await detailed.isVisible()) await detailed.click();
   await expect(page.getByRole("heading", { name: "Log a shift" })).toBeVisible();
 
   const shift = page.locator("form", { hasText: "Add shift" });
@@ -67,8 +73,11 @@ export async function runOneTest(page: Page, basePath: string) {
   await page.getByRole("dialog").getByRole("button", { name: "Finish test" }).click();
 
   // $150 revenue - $45 direct - $40 marketing - $10 extra.
+  // The demos lead with the answer; accounts show the forecast first.
   await expect(
-    page.getByRole("heading", { name: "Forecast and actual result" }),
+    page.getByRole("heading", {
+      name: /^(Forecast and actual result|You made \$55 after costs)$/,
+    }),
   ).toBeVisible();
   await expect(page.getByText("$55").first()).toBeVisible();
 }

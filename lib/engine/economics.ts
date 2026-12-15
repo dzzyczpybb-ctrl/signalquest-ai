@@ -1,7 +1,7 @@
 import type { BillingCycle, BusinessEconomics } from "./types";
 
 /** Average billing cycles in a month (a twelfth of a year). */
-const CYCLES_PER_MONTH: Record<BillingCycle, number> = {
+export const CYCLES_PER_MONTH: Record<BillingCycle, number> = {
   weekly: 52 / 12,
   biweekly: 26 / 12,
   monthly: 1,
