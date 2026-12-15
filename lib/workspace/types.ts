@@ -26,7 +26,7 @@ export const attributionSchema = z.enum([
   "other",
 ]);
 
-const economicsSchema: z.ZodType<BusinessEconomics> = z.object({
+export const economicsSchema: z.ZodType<BusinessEconomics> = z.object({
   oneTime: z.object({ revenueCents: cents, directCostCents: cents }).nullable(),
   recurring: z
     .object({
@@ -39,7 +39,7 @@ const economicsSchema: z.ZodType<BusinessEconomics> = z.object({
   recurringShare: z.number().min(0).max(1).nullable(),
 });
 
-const limitsSchema: z.ZodType<BusinessLimits> = z.object({
+export const limitsSchema: z.ZodType<BusinessLimits> = z.object({
   budgetCents: cents,
   capacityNewCustomers: count,
   lossLimitCents: cents,

@@ -24,6 +24,7 @@ import {
   comparisonIsStale,
   retentionOf,
 } from "@/lib/workspace/selectors";
+import { AiExplain } from "./ai-explain";
 import { RankedBars } from "./ranked-bars";
 import { SideBySide } from "./side-by-side";
 import { WhatIfPanel } from "./what-if-panel";
@@ -102,7 +103,12 @@ function SavePlanButton({
   );
 }
 
-export function RecommendationView() {
+export function RecommendationView({
+  canExplain = false,
+}: {
+  /** True when an AI is set up to write the plain-words explanation. */
+  canExplain?: boolean;
+}) {
   const { state, dispatch, basePath } = useWorkspace();
   const { comparison } = state;
   const editButton = (
@@ -291,6 +297,14 @@ export function RecommendationView() {
         )}
 
         {hero}
+
+        {canExplain && ranked.length > 0 && (
+          <AiExplain
+            key={`explain-${comparison.createdAt}`}
+            comparison={comparison}
+            neighborhoods={state.neighborhoods}
+          />
+        )}
 
         {ranked.length > 0 && (
           <section aria-labelledby="ranked-title" className="space-y-4">

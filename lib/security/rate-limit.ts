@@ -21,6 +21,8 @@ export const LIMITS = {
   "change-password": { tries: 10, seconds: 15 * MINUTE },
   "confirm-password": { tries: 10, seconds: 15 * MINUTE },
   "save-change": { tries: 300, seconds: 5 * MINUTE },
+  // Each answer keeps the computer busy for a while.
+  "ai-explain": { tries: 20, seconds: HOUR },
 } as const;
 
 /**

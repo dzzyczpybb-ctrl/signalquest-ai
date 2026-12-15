@@ -253,6 +253,8 @@ test("compared tests sit side by side on one screen", async ({ inside }) => {
   ]);
   // Every test can be planned straight from its column.
   await expect(table.getByRole("button", { name: /^Plan this test/ })).toHaveCount(3);
+  // The tests run without AI, so the AI helper stays hidden.
+  await expect(inside.getByRole("heading", { name: "In plain words" })).toHaveCount(0);
   await expectUsable(inside);
 });
 
