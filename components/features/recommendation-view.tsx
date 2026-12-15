@@ -7,7 +7,6 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import {
   Alert,
-  Badge,
   Card,
   EmptyState,
   SectionTitle,
@@ -18,7 +17,7 @@ import { useWorkspace } from "@/components/workspace/workspace-context";
 import type { Candidate, Evaluation, RankedCandidate } from "@/lib/engine";
 import { formatCents, plural } from "@/lib/format";
 import { newId, newPromoCode } from "@/lib/id";
-import { CHANNEL_LABEL, WARNING_TEXT, exclusionText } from "@/lib/labels";
+import { CHANNEL_LABEL, exclusionText } from "@/lib/labels";
 import {
   activeExperiment,
   candidateErrors,
@@ -26,6 +25,7 @@ import {
   retentionOf,
 } from "@/lib/workspace/selectors";
 import { RankedBars } from "./ranked-bars";
+import { SideBySide } from "./side-by-side";
 import { WhatIfPanel } from "./what-if-panel";
 import { Projections, ShortTermDetails } from "./evaluation-details";
 
@@ -41,11 +41,13 @@ function SavePlanButton({
   areaName,
   disabled,
   primary,
+  className,
 }: {
   item: RankedCandidate;
   areaName: string;
   disabled: boolean;
   primary: boolean;
+  className?: string;
 }) {
   const { dispatch, basePath } = useWorkspace();
   const router = useRouter();
@@ -69,6 +71,7 @@ function SavePlanButton({
     return (
       <Button
         variant={variant}
+        className={className}
         disabled={disabled}
         onClick={save}
         aria-label={`Plan this test: ${name}`}
@@ -79,6 +82,7 @@ function SavePlanButton({
   return (
     <ConfirmButton
       variant={variant}
+      className={className}
       disabled={disabled}
       aria-label={`Plan this test anyway: ${name}`}
       title="Plan a test that isn't expected to pay off?"
@@ -289,11 +293,11 @@ export function RecommendationView() {
         {hero}
 
         {ranked.length > 0 && (
-          <section aria-labelledby="ranked-title">
+          <section aria-labelledby="ranked-title" className="space-y-4">
             <SectionTitle id="ranked-title">
               {ranked.length > 1 ? "How the tests compare" : "The likely range"}
             </SectionTitle>
-            <Card as="div" className="mt-4">
+            <Card as="div">
               <p className="mb-3 text-muted">
                 Estimated result over the first 30 days, after costs.
               </p>
@@ -302,6 +306,24 @@ export function RecommendationView() {
                 titleOf={({ rank, candidate }) =>
                   `${rank}. ${titleOf(candidate)}`
                 }
+              />
+            </Card>
+            <Card as="div">
+              <SideBySide
+                items={ranked}
+                best={best}
+                evidence={evidence}
+                titleOf={({ candidate }) => titleOf(candidate)}
+                retentionMonths={retentionOf(economics)}
+                action={(item) => (
+                  <SavePlanButton
+                    item={item}
+                    areaName={areaName(item.candidate)}
+                    disabled={cannotPlan}
+                    primary={false}
+                    className="w-full max-sm:px-2 max-sm:text-sm sm:w-auto"
+                  />
+                )}
               />
             </Card>
           </section>
@@ -315,51 +337,27 @@ export function RecommendationView() {
         />
 
         {ranked.length > 0 && (
-          <section aria-labelledby="details-title">
-            <SectionTitle id="details-title">The details</SectionTitle>
-            <ol className="mt-4 space-y-4">
+          <details className="group rounded-card border border-line bg-surface">
+            <summary className="flex min-h-11 cursor-pointer items-center px-4 py-3 font-medium text-signal sm:px-6">
+              Every number for each test
+            </summary>
+            <ol className="space-y-8 border-t border-line p-4 sm:p-6">
               {ranked.map((item) => (
-                <Card as="li" key={item.candidate.id}>
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h3 className="text-section font-semibold">
-                      {item.rank}. {titleOf(item.candidate)}
-                    </h3>
-                    {item === best && <Badge tone="accent">Recommended</Badge>}
-                    {item === evidence && (
-                      <Badge tone="gold">Cheapest way to learn</Badge>
-                    )}
-                  </div>
-                  <p className="mt-1 text-muted">
-                    {formatCents(item.candidate.marketingSpendCents)} marketing
-                    and {formatCents(item.candidate.extraCostsCents)} extra
-                    costs
-                  </p>
-                  {item.warnings.map((warning) => (
-                    <p key={warning} className="mt-2 text-warning-text">
-                      {WARNING_TEXT[warning]}
-                    </p>
-                  ))}
-                  <div className="mt-4 grid gap-6 lg:grid-cols-2">
+                <li key={item.candidate.id}>
+                  <h3 className="text-section font-semibold">
+                    {item.rank}. {titleOf(item.candidate)}
+                  </h3>
+                  <div className="mt-3 grid gap-6 lg:grid-cols-2">
                     <ShortTermDetails evaluation={item.evaluation} />
                     <Projections
                       evaluation={item.evaluation}
                       retentionMonths={retentionOf(economics)}
                     />
                   </div>
-                  {item !== best && (
-                    <div className="mt-4">
-                      <SavePlanButton
-                        item={item}
-                        areaName={areaName(item.candidate)}
-                        disabled={cannotPlan}
-                        primary={false}
-                      />
-                    </div>
-                  )}
-                </Card>
+                </li>
               ))}
             </ol>
-          </section>
+          </details>
         )}
 
         {excluded.length > 0 && (

@@ -236,6 +236,26 @@ test("sliders try out numbers without changing the saved ones", async ({ inside 
   await expect(panel.getByText("$55", { exact: true })).toBeVisible();
 });
 
+test("compared tests sit side by side on one screen", async ({ inside }) => {
+  await inside.goto("/demo/trash-can-cleaning/lab");
+  await inside.getByRole("button", { name: /^Compare \d/ }).click();
+  const table = inside.getByRole("region", { name: "Side by side" }).getByRole("table");
+  await expect(table.getByRole("columnheader")).toHaveText([
+    /^1\. Referrals in Woodbridge\s*Recommended$/,
+    "2. Flyers in Northwood",
+    "3. Digital ads in University Park",
+  ]);
+  const likely = table.getByRole("row", { name: /^Likely net, 30 days/ });
+  await expect(likely.getByRole("cell")).toHaveText([
+    /^\$55/,
+    /^\$0/,
+    /^−\$30/,
+  ]);
+  // Every test can be planned straight from its column.
+  await expect(table.getByRole("button", { name: /^Plan this test/ })).toHaveCount(3);
+  await expectUsable(inside);
+});
+
 test("the results report prints light, with its data label", async ({ inside }) => {
   await inside.addInitScript(() => {
     localStorage.setItem("signalquest-look", "dark");

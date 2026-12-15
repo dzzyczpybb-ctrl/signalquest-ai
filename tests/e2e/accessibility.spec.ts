@@ -55,6 +55,19 @@ for (const look of ["light", "dark"] as const) {
     }
   });
 
+  test(`compared tests pass the scan, side by side and in full, ${look}`, async ({
+    inside,
+  }) => {
+    await inside.addInitScript((value) => {
+      localStorage.setItem("signalquest-look", value);
+    }, look);
+    await inside.goto(`${demo}/lab`);
+    await inside.getByRole("button", { name: /^Compare \d/ }).click();
+    await expect(inside.getByRole("heading", { name: "Side by side" })).toBeVisible();
+    await inside.getByText("Every number for each test").click();
+    await expectAccessible(inside);
+  });
+
   test(`a test passes the scan while planned, logged and finished, ${look}`, async ({
     inside,
   }) => {

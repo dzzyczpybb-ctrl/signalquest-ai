@@ -9,7 +9,7 @@ const SCENARIOS: { key: Scenario; label: string }[] = [
   { key: "high", label: "High" },
 ];
 
-function Money({ cents, unknown }: { cents: number | null; unknown?: string }) {
+export function Money({ cents, unknown }: { cents: number | null; unknown?: string }) {
   if (cents === null && unknown)
     return <span className="text-muted">{unknown}</span>;
   return (
@@ -71,7 +71,7 @@ function Row({
   );
 }
 
-function paybackText({ oneTime, recurring }: Payback): {
+export function paybackText({ oneTime, recurring }: Payback): {
   value: string;
   note?: string;
 } {
