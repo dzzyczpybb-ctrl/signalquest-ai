@@ -153,6 +153,18 @@ Limits: home counts are from 2020 and include apartments, which often don't have
 
 Speed on this Mac (M1 Pro, 16 GB): about 15 to 20 seconds per explanation, including loading the model the first time. An online copy can't reach this Mac, so the helper stays off there until a paid provider is checked, approved and given a spending cap.
 
+### Web search for the AI idea lookup: checked 2026-12-15, not yet approved
+
+What would be sent: only search words built by the app, such as "trash can cleaning marketing ideas door hangers". No names, addresses, results or anything the owner typed.
+
+| Service | Free allowance | When it runs out | Keeping results | What they do with searches | Who can sign up | Used? |
+|---|---|---|---|---|---|---|
+| Tavily | 1,000 searches a month, no card needed. Paid: $30 a month for 4,000, or $0.008 each. | Searches stop until the 1st of the month. No automatic charge on the free plan. | No rule against keeping results was found. | "May use certain portions of your query data to improve" their answers; kept "for the period necessary". | 18 or older (or adult age where you live). Licence is for "internal business purposes" and building it into your own app. | Recommended, if the founder is 18 or older |
+| Ollama web search | Not published. Needs a free Ollama account and API key; paid use draws on "usage credits". | Not stated. | Not stated. | "Prompt or response data is never logged or trained on" (general statement, not specific to search). | Terms not read yet. | Backup choice |
+| Brave Search API | $5 of free credit a month (about 1,000 searches). Needs a credit card. | Prepaid credits, "no surprise bills". | **Not allowed** to "store, cache, or create a database of Search Results", so a 30-day cache isn't possible. | Not trained on, says the product page. | Anyone able to sign a contract. | No: storing is banned and a card is needed |
+
+Sources: [Tavily credits](https://docs.tavily.com/documentation/api-credits), [Tavily pricing](https://www.tavily.com/pricing), [Tavily terms, updated 2026-05-04](https://www.tavily.com/terms), [Tavily privacy, updated 2025-11-24](https://www.tavily.com/privacy); [Ollama pricing](https://ollama.com/pricing), [Ollama web search docs](https://docs.ollama.com/capabilities/web-search); [Brave Search API](https://brave.com/search/api/), [Brave API terms, updated 2026-09-01](https://api-dashboard.search.brave.com/terms-of-service). Third-party pages disagreed on some numbers, so only the official pages above are relied on.
+
 ### GitHub (private backup of the code): checked 2026-12-15, approved and set up by the founder the same day
 
 | Question | Finding | Source |
