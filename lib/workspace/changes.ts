@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { DEFAULT_CONFIG } from "@/lib/engine";
+import { findIdea } from "@/lib/ideas/catalog";
 import { isMapZone } from "@/lib/map/irvine";
 import { isStreet } from "@/lib/map/street-ids";
 import { MOST_AT_ONCE } from "./account-store";
@@ -15,6 +16,7 @@ import {
 
 const DAY_MS = 86_400_000;
 const id = z.uuid();
+const promoCode = z.string().regex(/^[A-Z0-9]{1,5}-[A-Z0-9]{3}$/);
 
 /** Today or earlier. Allows a day's leeway, because time zones differ. */
 const pastDate = z.iso
@@ -51,9 +53,23 @@ export const changeSchema: z.ZodType<WorkspaceAction> = z.discriminatedUnion(
       type: z.literal("savePlan"),
       candidateId: id,
       experimentId: id,
-      promoCode: z.string().regex(/^[A-Z0-9]{1,5}-[A-Z0-9]{3}$/),
+      promoCode,
       at: z.string(),
     }),
+    z
+      .object({
+        type: z.literal("planTest"),
+        candidate: labCandidateSchema.extend({ id, neighborhoodId: id }),
+        ideaId: z.string().max(40),
+        experimentId: id,
+        promoCode,
+        at: z.string(),
+      })
+      // Only an idea from the app's own list, run the way that idea is run.
+      .refine(
+        ({ ideaId, candidate }) =>
+          findIdea(ideaId)?.channel === candidate.channel,
+      ),
     z.object({ type: z.literal("startExperiment"), id, date: pastDate }),
     z.object({ type: z.literal("cancelExperiment"), id, date: pastDate }),
     z.object({

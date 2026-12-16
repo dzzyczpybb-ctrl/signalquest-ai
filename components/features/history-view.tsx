@@ -109,7 +109,7 @@ function PlainSummary({ completed }: { completed: Experiment[] }) {
 }
 
 export function HistoryView() {
-  const { state, basePath, dataNote, guided } = useWorkspace();
+  const { state, basePath, dataNote } = useWorkspace();
   const finished = finishedExperiments(state);
   const completed = finished.filter(({ status }) => status === "completed");
   const active = activeExperiment(state);
@@ -167,18 +167,14 @@ export function HistoryView() {
             title="No results yet"
             action={
               !active &&
-              (guided ? (
-                <ButtonLink href={`${basePath}/start`}>Start a test</ButtonLink>
-              ) : (
-                <ButtonLink href={`${basePath}/lab`}>Compare tests</ButtonLink>
-              ))
+              <ButtonLink href={`${basePath}/start`}>Start a test</ButtonLink>
             }
           >
             Results appear here once you finish a test.
           </EmptyState>
         ) : (
           <>
-            {guided && completed.length > 0 && (
+            {completed.length > 0 && (
               <PlainSummary completed={completed} />
             )}
             {completed.length > 0 && <ResultMetrics completed={completed} />}

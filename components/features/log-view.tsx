@@ -485,7 +485,7 @@ function FinalResults({ experiment }: { experiment: Experiment }) {
 }
 
 export function LogView({ id }: { id: string }) {
-  const { state, basePath, guided } = useWorkspace();
+  const { state, basePath } = useWorkspace();
   const [isDetailed, setIsDetailed] = useState(false);
   const experiment = state.experiments.find((item) => item.id === id);
 
@@ -522,7 +522,7 @@ export function LogView({ id }: { id: string }) {
         {experimentTitle(experiment)}, started{" "}
         {formatDate(experiment.startDate)}
       </PageHeader>
-      {guided && !isDetailed ? (
+      {!isDetailed ? (
         <div className="space-y-6">
           <QuickShift experiment={experiment} />
           <QuickFinish experiment={experiment} />
@@ -539,11 +539,9 @@ export function LogView({ id }: { id: string }) {
         </div>
       ) : (
         <div className="space-y-6">
-          {guided && (
-            <Button variant="secondary" onClick={() => setIsDetailed(false)}>
-              Back to the quick form
-            </Button>
-          )}
+          <Button variant="secondary" onClick={() => setIsDetailed(false)}>
+            Back to the quick form
+          </Button>
           <ShiftSection experiment={experiment} />
           <FinalResults experiment={experiment} />
         </div>

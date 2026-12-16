@@ -2,11 +2,11 @@
 
 **Last updated:** 2026-12-14
 
-**Now:** Phase 4 is in progress. Everything so far is on `main`: the Irvine map, security work, new look, clickable streets, the step-by-step test setup and easier logging (simpler-app parts 1 and 2, demos only), the side-by-side comparison, the security audit, and the AI helper pieces 1 and 2 (plain-words explanation, flyer wording; local model, on only with `npm run dev`). The founder merged `guided-setup` and then `ai-helper` into `main` on 2026-12-14. Nothing is online. The code is backed up to a private GitHub repository (since 2026-12-15); after each commit, run `git push origin --all`.
+**Now:** Phase 4 is in progress. Everything so far is on `main`: the Irvine map, security work, new look, clickable streets, the step-by-step test setup and easier logging (simpler-app parts 1 and 2), the side-by-side comparison, the security audit, and the AI helper pieces 1 and 2 (plain-words explanation, flyer wording; local model, on only with `npm run dev`). The founder merged `guided-setup` and then `ai-helper` into `main` on 2026-12-14. Nothing is online. The code is backed up to a private GitHub repository (since 2026-12-15); after each commit, run `git push origin --all`.
 
 **Simpler app plan, approved by the founder on 2026-12-14 one part at a time:**
-1. Start a test one step at a time, with more marketing ideas and "Plan it for me". **Done in the demos.** Next: the founder tries it, then decides whether real accounts get it.
-2. Easier logging (a "Log today" button with + and − counters, finishing in 3 questions) and results that lead with a plain answer. **Done in the demos.** Next: the founder tries it, then decides whether real accounts get parts 1 and 2.
+1. Start a test one step at a time, with more marketing ideas and "Plan it for me". **Done, in the demos and real accounts** (accounts from 2026-12-15, branch `real-accounts-guided`).
+2. Easier logging (a "Log today" button with + and − counters, finishing in 3 questions) and results that lead with a plain answer. **Done, in the demos and real accounts** (accounts from 2026-12-15).
 3. A real AI helper. **Piece 1, "Explain this in plain words" on the results page, and piece 2, "Write my flyer" (or message, or ad) on a planned test, are done** (local model on this Mac, merged into `main`). Looking up new ideas comes later and needs web sources.
 
 **Next step:** the founder picks one. Each needs a yes:
@@ -26,6 +26,12 @@ After a yes:
 **Waiting on the founder:** set the minimum password length to 10 in Supabase (Authentication, then Sign In / Providers, then Email). The app already checks this. Supabase's own setting is a second lock.
 
 ## Phase 4: so far
+
+### Real accounts get the step-by-step setup and quick logging (2026-12-15)
+
+Decision T41. The demo-only switch was removed, so accounts and demos share one set of screens. The server accepts step-by-step plans, checked against the app's list of ideas. No database changes. Checks: `npm test` 294 passed (5 new), lint and types clean, `npm run test:isolation` 60 of 60, `npm run test:e2e` 95 passed and 1 failed (the known Safari map problem on Areas; it passed 3 of 3 on re-run). The account browser test now also plans a test with "Plan it for me", logs a day with the + buttons, reloads to show it was saved, finishes the test and sees the plain answer on Results, in Chrome, Safari and iPhone sizes.
+
+Not looked at by eye while signed in: the sign-in details for the made-up account are in a `.env` file, which isn't read. The screens are the same ones checked in the demos.
 
 ### AI helper, piece 2: flyer, message and ad wording (2026-12-14)
 

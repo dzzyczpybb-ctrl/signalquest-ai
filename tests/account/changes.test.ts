@@ -3,7 +3,7 @@ import { emailSchema, newPasswordSchema } from "@/lib/account/credentials";
 import { findDemoWorkspace } from "@/lib/demo/workspaces";
 import { newId } from "@/lib/id";
 import { changeSchema } from "@/lib/workspace/changes";
-import type { ExperimentResult } from "@/lib/workspace/types";
+import type { ExperimentResult, LabCandidate } from "@/lib/workspace/types";
 
 const accepts = (change: unknown) => changeSchema.safeParse(change).success;
 const { business } = findDemoWorkspace("lawn-care")!.seed;
@@ -67,6 +67,55 @@ describe("changes from a browser", () => {
     expect(
       accepts({ type: "saveBusiness", business: { ...business, name: "  " } }),
     ).toBe(false);
+  });
+});
+
+describe("a test set up step by step", () => {
+  const candidate: LabCandidate = {
+    id: newId(),
+    channel: "flyer",
+    neighborhoodId: newId(),
+    marketingSpendCents: 6000,
+    extraCostsCents: 0,
+    customers: { low: 0, base: 2, high: 4 },
+    plannedExposure: 300,
+    ownEstimate: null,
+  };
+  const plan = (change: object = {}) => ({
+    type: "planTest",
+    candidate,
+    ideaId: "bin-day-flyers",
+    experimentId: newId(),
+    promoCode: "NORTH-7KD",
+    at: new Date().toISOString(),
+    ...change,
+  });
+
+  it("is accepted with an idea from the app's list", () => {
+    expect(accepts(plan())).toBe(true);
+  });
+
+  it("turns down an idea the app doesn't have", () => {
+    expect(accepts(plan({ ideaId: "made-up-idea" }))).toBe(false);
+    expect(accepts(plan({ ideaId: "__proto__" }))).toBe(false);
+  });
+
+  it("turns down an idea run as a different kind of marketing", () => {
+    expect(accepts(plan({ ideaId: "referral-reward" }))).toBe(false);
+  });
+
+  it("turns down an area id that isn't a UUID, and a bad promo code", () => {
+    expect(
+      accepts(plan({ candidate: { ...candidate, neighborhoodId: "north" } })),
+    ).toBe(false);
+    expect(accepts(plan({ promoCode: "north 7kd" }))).toBe(false);
+  });
+
+  it("drops a forecast sent by the browser, so the server works it out", () => {
+    const parsed = changeSchema.parse(
+      plan({ evaluation: { netCents: 999999 } }),
+    );
+    expect(parsed).not.toHaveProperty("evaluation");
   });
 });
 

@@ -48,7 +48,7 @@ test("a new owner can do the whole loop, then delete everything", async ({
   inside: page,
   owner,
 }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   await signIn(page, owner.email, owner.password);
   await page.getByLabel("Business name").fill("Made-up Bin Cleaning");
   await page.getByRole("button", { name: "Continue" }).click();
@@ -95,6 +95,38 @@ test("a new owner can do the whole loop, then delete everything", async ({
   await saved(page);
   await page.goto("/app/history");
   await expect(page.getByText("$55").first()).toBeVisible();
+
+  // The step-by-step setup and quick logging, saved to the account.
+  await page.getByRole("link", { name: "Start a test" }).first().click();
+  await expect(page).toHaveURL(/\/app\/start$/);
+  await page.getByRole("button", { name: "Plan it for me" }).click();
+  await expect(page.getByText("We filled this in for you")).toBeVisible();
+  await page.getByRole("button", { name: /^Save this plan/ }).click();
+  const anyway = page.getByRole("dialog").getByRole("button", { name: "Save it anyway" });
+  if (await anyway.isVisible()) await anyway.click();
+  await expect(page.getByRole("heading", { name: "How to run it" })).toBeVisible();
+  await saved(page);
+  await page.reload();
+  await page.getByRole("button", { name: "Start test", exact: true }).click();
+  await saved(page);
+  await page.getByRole("link", { name: "Log results" }).last().click();
+  for (let tap = 0; tap < 2; tap++)
+    await page.getByRole("button", { name: "One more: New customers", exact: true }).click();
+  await page.getByRole("button", { name: /^Save today/ }).click();
+  await expect(page.getByText(/^So far: 2 new customers/)).toBeVisible();
+  await saved(page);
+  await page.reload();
+  await expect(page.getByText(/^So far: 2 new customers/)).toBeVisible();
+  await expect(page.getByText("Your daily logs add up to 2.")).toBeVisible();
+  await page.getByText("They gave the promo code").click();
+  await expectUsable(page);
+  await page.getByRole("button", { name: "Finish test" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Finish test" }).click();
+  await expect(page.getByRole("heading", { name: /^You (made|got back|'re down)/ })).toBeVisible();
+  await saved(page);
+  await page.goto("/app/history");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /^So far, your tests/ })).toBeVisible();
 
   await page.goto("/app/settings");
   await expectUsable(page);

@@ -105,7 +105,6 @@ function focusFor(
   state: Workspace,
   ready: boolean,
   progress: TestProgress | null,
-  guided: boolean,
 ): Focus {
   const active = activeExperiment(state);
   if (!ready)
@@ -137,20 +136,12 @@ function focusFor(
       href: "/recommendation",
       second: { action: "Edit tests", href: "/lab" },
     };
-  if (guided)
-    return {
-      title: "Know what to test next",
-      text: "Pick a marketing idea and we'll walk you through a small test, one question at a time.",
-      action: "Start a test",
-      href: "/start",
-      second: { action: "Compare ideas yourself", href: "/lab" },
-    };
   return {
     title: "Know what to test next",
-    text: "Compare referrals, flyers and digital ads before you spend anything.",
-    action: "Compare tests",
-    href: "/lab",
-    second: { action: "Choose areas", href: "/neighborhoods" },
+    text: "Pick a marketing idea and we'll walk you through a small test, one question at a time.",
+    action: "Start a test",
+    href: "/start",
+    second: { action: "Compare ideas yourself", href: "/lab" },
   };
 }
 
@@ -253,7 +244,7 @@ function ProgressBars({
 }
 
 export function DashboardView() {
-  const { state, basePath, dataNote, guided } = useWorkspace();
+  const { state, basePath, dataNote } = useWorkspace();
   const router = useRouter();
   const { business } = state;
   const worth = customerWorth(business.economics);
@@ -263,7 +254,7 @@ export function DashboardView() {
   const active = activeExperiment(state);
   const progress =
     active?.status === "running" ? testProgress(active, todayIso()) : null;
-  const focus = focusFor(state, isReady, progress, guided ?? false);
+  const focus = focusFor(state, isReady, progress);
 
   const completed = finishedExperiments(state).filter(
     ({ status }) => status === "completed",

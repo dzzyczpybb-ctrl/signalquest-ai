@@ -18,8 +18,6 @@ export interface WorkspaceContextValue {
   /** Shown on every page when the numbers are not a real business's own. */
   dataLabel?: string;
   dataNote?: string;
-  /** Offers the step-by-step test setup. The demo only, for now. */
-  guided?: boolean;
   /** Puts the workspace back to its starting data. Demo only. */
   reset?: () => void;
 }

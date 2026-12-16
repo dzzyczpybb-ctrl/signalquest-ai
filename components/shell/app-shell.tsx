@@ -21,17 +21,15 @@ import { QuickSearch } from "./quick-search";
 const NAV = [
   { path: "", label: "Dashboard", short: "Home", icon: LayoutDashboard },
   { path: "/neighborhoods", label: "Areas", short: "Areas", icon: MapPinned },
-  { path: "/lab", label: "Compare tests", short: "Compare", icon: Scale },
+  { path: "/start", label: "Start a test", short: "Start", icon: CirclePlus },
   { path: "/history", label: "Results", short: "Results", icon: ChartLine },
   { path: "/settings", label: "Settings", short: "Settings", icon: Settings },
 ];
 
-/** Where setting up a test starts step by step. The demo only, for now. */
-const GUIDED_NAV = NAV.map((item) =>
-  item.path === "/lab"
-    ? { path: "/start", label: "Start a test", short: "Start", icon: CirclePlus }
-    : item,
-);
+/** Pages search can find that aren't in the menu. */
+const SEARCH_ONLY = [
+  { path: "/lab", label: "Compare tests", short: "Compare", icon: Scale },
+];
 
 type NavItem = (typeof NAV)[number];
 
@@ -145,12 +143,9 @@ export function AppShell({
   footer,
   logHref,
   workspace,
-  guided = false,
   children,
 }: {
   basePath: string;
-  /** Shows "Start a test", the step-by-step setup, instead of "Compare tests". */
-  guided?: boolean;
   /** Workspace name and account links, at the bottom of the sidebar. */
   footer: ReactNode;
   /** Where to log results for the running experiment, if there is one. */
@@ -159,7 +154,6 @@ export function AppShell({
   workspace?: Workspace;
   children: ReactNode;
 }) {
-  const nav = guided ? GUIDED_NAV : NAV;
   return (
     <div className="flex min-h-dvh flex-1 flex-col lg:flex-row print:block">
       <a
@@ -177,7 +171,7 @@ export function AppShell({
           <Logo />
         </Link>
         <nav aria-label="Main" className="mt-4 flex-1">
-          <NavLinks basePath={basePath} nav={nav} links={SideLinks} />
+          <NavLinks basePath={basePath} nav={NAV} links={SideLinks} />
         </nav>
         <div className="border-t border-line px-3 pt-4">{footer}</div>
       </aside>
@@ -194,7 +188,7 @@ export function AppShell({
             <QuickSearch
               workspace={workspace}
               basePath={basePath}
-              pages={guided ? [...GUIDED_NAV, NAV[2]] : NAV}
+              pages={[...NAV, ...SEARCH_ONLY]}
             />
           )}
           <div className="flex items-center gap-2 lg:ml-auto">
@@ -221,7 +215,7 @@ export function AppShell({
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
       >
-        <NavLinks basePath={basePath} nav={nav} links={BottomLinks} />
+        <NavLinks basePath={basePath} nav={NAV} links={BottomLinks} />
       </nav>
     </div>
   );

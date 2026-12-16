@@ -68,7 +68,6 @@ export function DemoWorkspaceProvider({
         basePath,
         dataLabel: demo.dataLabel,
         dataNote: demo.dataNote,
-        guided: true,
       },
     [snapshot, slug, basePath, demo],
   );
@@ -78,7 +77,6 @@ export function DemoWorkspaceProvider({
     <AppShell
       basePath={basePath}
       workspace={snapshot?.workspace}
-      guided
       logHref={
         active?.status === "running"
           ? `${basePath}/experiments/${active.id}/log`
