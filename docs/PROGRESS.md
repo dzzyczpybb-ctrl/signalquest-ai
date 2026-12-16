@@ -2,11 +2,11 @@
 
 **Last updated:** 2026-12-14
 
-**Now:** Phase 4 is in progress. Everything so far is on `main`: the Irvine map, security work, new look, clickable streets, the step-by-step test setup and easier logging (simpler-app parts 1 and 2, demos only), the side-by-side comparison, the security audit, and the AI helper pieces 1 and 2 (plain-words explanation, flyer wording; local model, on only with `npm run dev`). The founder merged `guided-setup` and then `ai-helper` into `main` on 2026-12-14. Nothing is online.
+**Now:** Phase 4 is in progress. Everything so far is on `main`: the Irvine map, security work, new look, clickable streets, the step-by-step test setup and easier logging (simpler-app parts 1 and 2, demos only), the side-by-side comparison, the security audit, and the AI helper pieces 1 and 2 (plain-words explanation, flyer wording; local model, on only with `npm run dev`). The founder merged `guided-setup` and then `ai-helper` into `main` on 2026-12-14. Nothing is online. The code is backed up to a private GitHub repository (since 2026-12-15); after each commit, run `git push origin --all`.
 
 **Simpler app plan, approved by the founder on 2026-12-14 one part at a time:**
 1. Start a test one step at a time, with more marketing ideas and "Plan it for me". **Done in the demos.** Next: the founder tries it, then decides whether real accounts get it.
-2. Easier logging (a "Log today" button with + and − counters, finishing in 3 questions) and results that lead with a plain answer. **Done in the demos.** Next: the founder tries it, then decides whether real accounts get parts 1 and 2 and whether to merge into `main`.
+2. Easier logging (a "Log today" button with + and − counters, finishing in 3 questions) and results that lead with a plain answer. **Done in the demos.** Next: the founder tries it, then decides whether real accounts get parts 1 and 2.
 3. A real AI helper. **Piece 1, "Explain this in plain words" on the results page, and piece 2, "Write my flyer" (or message, or ad) on a planned test, are done** (local model on this Mac, merged into `main`). Looking up new ideas comes later and needs web sources.
 
 **Next step:** the founder picks one. Each needs a yes:
@@ -215,7 +215,6 @@ Checks run: `npm run lint` pass, `npm run build` pass, `npm audit` 0 vulnerabili
 
 - **The trash-can demo uses placeholder figures.** Replace `lib/demo/trash-can.ts` and the label in `lib/demo/workspaces.ts` when the founder sends real ones.
 - **The project folder is synced by iCloud Drive**, which creates stray copies named like `file 2.ts` inside `node_modules` and `.next`. They break type checking. Deleting the copies fixes it; moving the project out of Documents prevents it.
-- No git remote, so there is no proper backup of the history or the chatbot archive.
 - Calculation defaults C1 to C6, C8 to C13, C15 and C16 in `DECISIONS.md` are pending mentor review. C14 and T9 need the founder's confirmation.
 - An unknown demo address shows the "can't find that page" screen but returns status 200, because the page streams. Harmless.
 

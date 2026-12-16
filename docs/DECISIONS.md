@@ -152,7 +152,7 @@ Limits: home counts are from 2020 and include apartments, which often don't have
 
 Speed on this Mac (M1 Pro, 16 GB): about 15 to 20 seconds per explanation, including loading the model the first time. An online copy can't reach this Mac, so the helper stays off there until a paid provider is checked, approved and given a spending cap.
 
-### GitHub (private backup of the code): checked 2026-12-15, not yet approved
+### GitHub (private backup of the code): checked 2026-12-15, approved and set up by the founder the same day
 
 | Question | Finding | Source |
 |---|---|---|
@@ -164,3 +164,5 @@ Speed on this Mac (M1 Pro, 16 GB): about 15 to 20 seconds per explanation, inclu
 | Deleting | A deleted repository can be restored for 90 days. A closed account's code is deleted within 90 days, though copies may stay in encrypted backups. | [Restore](https://docs.github.com/en/repositories/creating-and-managing-repositories/restoring-a-deleted-repository), Terms M.2 |
 
 Before uploading: the history was scanned on 2026-12-14 and holds no keys; only `.env.example` (names, no values) was ever committed. The founder would create the account and sign in themselves. The `gh` sign-in tool isn't installed on this Mac; installing it is a download that needs a yes. `.env.local` is never uploaded (it's in `.gitignore`).
+
+Set up 2026-12-15: the founder signed in through GitHub's device page. GitHub CLI 2.107.0 came from GitHub's official release, with its checksum and GitHub's signature checked, and lives at `~/.local/bin/gh` (not on the PATH). A private repository `signalquest-ai` holds all six branches, including `archive/practice-chatbot`. Before uploading, every branch's history was scanned again: no keys, and no `.env` file other than `.env.example`.
