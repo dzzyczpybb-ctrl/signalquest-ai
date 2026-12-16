@@ -7,7 +7,7 @@
 **Simpler app plan, approved by the founder on 2026-12-14 one part at a time:**
 1. Start a test one step at a time, with more marketing ideas and "Plan it for me". **Done, in the demos and real accounts** (accounts from 2026-12-15, merged into `main`).
 2. Easier logging (a "Log today" button with + and − counters, finishing in 3 questions) and results that lead with a plain answer. **Done, in the demos and real accounts** (accounts from 2026-12-15).
-3. A real AI helper. **Piece 1, "Explain this in plain words" on the results page, and piece 2, "Write my flyer" (or message, or ad) on a planned test, are done** (local model on this Mac, merged into `main`). Looking up new ideas comes later and needs web sources.
+3. A real AI helper. **Piece 1, "Explain this in plain words" on the results page, and piece 2, "Write my flyer" (or message, or ad) on a planned test, are done** (local model on this Mac, merged into `main`). **Piece 3, "Find more ideas" from the web on Start a test, is built** (branch `idea-lookup`, decision T42). It waits for the founder's Tavily key in `.env.local` before it can be tried live.
 
 **Next step:** the founder picks one. Each needs a yes:
 - Put the preview online. **Not approved. On 2026-12-13 the founder chose to keep the app on this Mac for now. When it does go online, only they and their mentor should have the code. Wait for them to bring it up.** Run the dry run again first, because the new look and the streets added files.
@@ -26,6 +26,10 @@ After a yes:
 **Waiting on the founder:** set the minimum password length to 10 in Supabase (Authentication, then Sign In / Providers, then Email). The app already checks this. Supabase's own setting is a second lock.
 
 ## Phase 4: so far
+
+### AI helper, piece 3: ideas from the web (2026-12-15)
+
+Decision T42. "More ideas from the web" on the first step of Start a test: two Tavily searches, the local AI reads the pages and suggests up to 3 ideas with links to where they came from; "Plan it like …" opens the app's closest idea. Checks: `npm test` 308 passed (14 new), lint and types clean, `npm run test:e2e` 96 passed (the lookup is hidden there, as the tests run without AI). On the local AI with made-up sample pages: about 20 seconds, every idea pointed at a real page, and a page telling it to ask for a password was ignored. Not yet tried with real search results: that needs the founder's key. Housekeeping: iCloud had made 771 stray "… 2" copies in `.next` and the test cache, and one of a new page; all were deleted after checking the page copy matched the saved one.
 
 ### Real accounts get the step-by-step setup and quick logging (2026-12-15)
 

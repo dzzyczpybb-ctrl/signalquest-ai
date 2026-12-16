@@ -24,6 +24,8 @@ export const LIMITS = {
   // Each answer keeps the computer busy for a while.
   "ai-explain": { tries: 20, seconds: HOUR },
   "ai-wording": { tries: 20, seconds: HOUR },
+  // Each one uses two of the monthly free searches.
+  "ai-ideas": { tries: 6, seconds: HOUR },
 } as const;
 
 /**

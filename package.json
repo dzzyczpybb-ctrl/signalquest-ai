@@ -12,7 +12,8 @@
     "test:e2e": "next build && node --env-file=.env.local node_modules/@playwright/test/cli.js test",
     "test:account": "node --env-file=.env.local scripts/test-account.mjs",
     "check:live": "node scripts/check-live.mjs",
-    "check:supabase": "node --env-file-if-exists=.env.local scripts/check-supabase.mjs"
+    "check:supabase": "node --env-file-if-exists=.env.local scripts/check-supabase.mjs",
+    "check:search": "node --env-file-if-exists=.env.local scripts/check-search.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

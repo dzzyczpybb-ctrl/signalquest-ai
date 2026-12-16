@@ -21,6 +21,7 @@ import {
   ViewTransition,
   type ReactNode,
 } from "react";
+import { AiIdeas } from "@/components/features/ai-ideas";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { Alert, Badge, Card, SectionTitle } from "@/components/ui/display";
@@ -262,11 +263,13 @@ function IdeaStep({
   onChoose,
   onPlanForMe,
   basePath,
+  canLookUp,
 }: {
   state: Workspace;
   onChoose: (idea: Idea) => void;
   onPlanForMe: () => void;
   basePath: string;
+  canLookUp: boolean;
 }) {
   const groups = Object.keys(GROUP_LABEL) as IdeaGroup[];
   return (
@@ -326,6 +329,10 @@ function IdeaStep({
           </ul>
         </section>
       ))}
+
+      {canLookUp && (
+        <AiIdeas serviceType={state.business.serviceType} onUse={onChoose} />
+      )}
 
       <details className="rounded-card border border-line bg-surface">
         <summary className="flex min-h-11 cursor-pointer items-center px-4 font-medium text-signal">
@@ -941,7 +948,12 @@ const HEADINGS: Record<Step, string> = {
  * Sets up one test a step at a time: idea, area, size, customer guess, then
  * the engine's check. "Plan it for me" fills in every step to start from.
  */
-export function StartView() {
+export function StartView({
+  canLookUp = false,
+}: {
+  /** True when the AI can search the web for more ideas. */
+  canLookUp?: boolean;
+}) {
   const { state, dispatch, basePath } = useWorkspace();
   const router = useRouter();
   const [progress, setProgress] = useStoredProgress(`sq-start:${basePath}`);
@@ -1070,6 +1082,7 @@ export function StartView() {
           onChoose={choose}
           onPlanForMe={planEverything}
           basePath={basePath}
+          canLookUp={canLookUp}
         />
       </>
     );

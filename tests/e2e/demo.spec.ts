@@ -13,6 +13,9 @@ test("a test can be set up one step at a time", async ({ inside }) => {
   const demo = "/demo/trash-can-cleaning";
   await inside.goto(demo);
   await inside.getByRole("link", { name: "Start a test" }).first().click();
+  // The tests run without AI or web search, so the idea lookup stays hidden.
+  await expect(inside.getByRole("heading", { name: "Around the neighborhood" })).toBeVisible();
+  await expect(inside.getByRole("heading", { name: "More ideas from the web" })).toHaveCount(0);
   await inside.getByRole("button", { name: /^Flyers on bins on trash day/ }).click();
 
   await expect(
