@@ -22,8 +22,8 @@ export const foundIdeasSchema = z.object({
         kind: kindSchema,
         /** The id of the app's own idea that is run the most like this one. */
         closestIdea: z.string().max(40),
-        /** Page numbers, from 1, that describe this idea. */
-        pages: z.array(z.number().int()).min(1).max(2),
+        /** The number, from 1, of the one page that describes this idea. */
+        pages: z.array(z.number().int()).length(1),
       }),
     )
     .max(3),
@@ -73,8 +73,9 @@ export const IDEA_SYSTEM = [
   "Suggest up to 3 marketing ideas that the pages actually describe. If the pages describe none, return an empty list.",
   "Only suggest ideas that are new to the owner. An idea run the same way as one on the owner's list is not new, even under another name: for example, any door hanger, flyer, yard sign, referral reward or online ad idea is already on the list.",
   "Also leave out ideas that need names or details about residents, and anything put in mailboxes, which is against the law.",
+  "Use only what the page says. Don't add steps, details or tools the page doesn't mention.",
   "Use no numbers, prices, percentages or statistics, and don't promise results.",
-  "For each idea give: name (a few words), summary (one or two plain sentences), steps (two to four short steps in order), kind, closestIdea (the id from the owner's list that is run most like it, of the same kind), and pages (the numbers of the pages that describe it).",
+  "For each idea give: name (a few words), summary (one or two plain sentences), steps (two to four short steps in order), kind, closestIdea (the id from the owner's list that is run most like it, of the same kind), and pages (a list with the number of the one page that describes it most clearly; never a page that doesn't describe it).",
   "Kinds: " + Object.values(KIND_WORDS).join("; ") + ".",
   "Write plainly, for a busy owner. Reply in JSON.",
 ].join("\n");

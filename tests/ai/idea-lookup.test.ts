@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   foundIdeaProblem,
+  foundIdeasSchema,
   ideaPrompt,
   ideaSearches,
   keepFoundIdeas,
@@ -75,6 +76,14 @@ describe("the pages the AI reads", () => {
 });
 
 describe("checking the AI's ideas", () => {
+  it("asks for exactly one page per idea", () => {
+    const shape = (pages: number[]) =>
+      foundIdeasSchema.safeParse({ ideas: [idea({ pages })] }).success;
+    expect(shape([2])).toBe(true);
+    expect(shape([1, 2])).toBe(false);
+    expect(shape([])).toBe(false);
+  });
+
   it.each([
     ["a number", { summary: "Hand out 200 flyers." }],
     ["a price, percentage or address", { steps: ["Visit www.example.com"] }],
@@ -89,7 +98,7 @@ describe("checking the AI's ideas", () => {
 
   it("keeps good ideas, with their pages as sources", () => {
     const kept = keepFoundIdeas(
-      { ideas: [idea({ pages: [2, 2] }), idea(), idea({ summary: "Save 50%" })] },
+      { ideas: [idea(), idea(), idea({ summary: "Save 50%" })] },
       pages,
     );
     expect(kept).toEqual([
