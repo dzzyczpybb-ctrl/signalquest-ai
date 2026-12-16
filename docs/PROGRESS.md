@@ -225,7 +225,7 @@ Checks run: `npm run lint` pass, `npm run build` pass, `npm audit` 0 vulnerabili
 
 - **The trash-can demo uses placeholder figures.** Replace `lib/demo/trash-can.ts` and the label in `lib/demo/workspaces.ts` when the founder sends real ones.
 - **The project folder is synced by iCloud Drive**, which creates stray copies named like `file 2.ts` inside `node_modules` and `.next`. They break type checking. Deleting the copies fixes it; moving the project out of Documents prevents it.
-- Calculation defaults C1 to C6, C8 to C13, C15 and C16 in `DECISIONS.md` are pending mentor review. C14 and T9 need the founder's confirmation.
+- The mentor answered on 2026-12-16 (see "Mentor review, 2026-12-16" in `DECISIONS.md`). Most rules were accepted. Five changes wait for the founder's yes: a 3-month ranking option, wider ranges when past tests differ, the average as "likely", opt-in for tests ended early, and clearer wording (why a test was left out; "Marketing spend per new customer"). C4 wasn't asked. C14 and T9 still need the founder's confirmation.
 - An unknown demo address shows the "can't find that page" screen but returns status 200, because the page streams. Harmless.
 
 ## Needed from the founder
