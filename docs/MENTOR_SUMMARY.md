@@ -1,6 +1,8 @@
 # SignalQuest AI: calculation rules for mentor review
 
-Engine version 1.0.0 · December 12, 2026 · **Nothing here is mentor-approved yet.** All example numbers are made up.
+Engine version 1.0.0 · December 12, 2026 · All example numbers are made up.
+
+> **Update, December 16, 2026:** the mentor reviewed this page. Their changes are in engine version 1.1.0: "likely" is the average with the middle beside it, ranges widen when past tests differ in area, season or size, a test ended early counts only if the owner says it's over, owners with recurring customers can rank on 3 months, the loss-limit reason names both amounts, and "cost per customer" is now "Marketing spend per new customer". The record is in `docs/DECISIONS.md` (C1 to C18, T43). The rest of this page describes version 1.0.0 as reviewed.
 
 SignalQuest helps small service businesses choose which local marketing test to run next. Ordinary code does the math below. AI never changes a number or a rank.
 

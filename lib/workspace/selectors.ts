@@ -5,6 +5,7 @@ import {
   type LearningResult,
   type ObservedResult,
 } from "@/lib/engine";
+import { todayIso } from "@/lib/format";
 import type { Experiment, LabCandidate, Shift, Workspace } from "./types";
 
 export const MEASUREMENT_DAYS = 30;
@@ -76,8 +77,10 @@ function toObserved(
       ),
       attribution: result.attribution,
       ranFullPeriod: days === null ? null : days >= MEASUREMENT_DAYS,
+      endedEarlyConfirmed: result.endedEarlyConfirmed,
       startDate,
       endDate,
+      neighborhoodId: experiment.neighborhoodId,
     },
   ];
 }
@@ -107,6 +110,8 @@ export function suggestionFor(
     channel: candidate.channel,
     ownerEstimate: { low, base, high },
     plannedExposure: plannedExposure(candidate),
+    plannedNeighborhoodId: candidate.neighborhoodId || null,
+    plannedStartDate: todayIso(),
     results: state.experiments
       .filter(({ channel }) => channel === candidate.channel)
       .flatMap((experiment) => toObserved(state.business.id, experiment)),
@@ -160,12 +165,18 @@ export function candidateErrors(
 export function comparisonIsStale(state: Workspace): boolean {
   const { comparison, business, candidates } = state;
   if (!comparison) return false;
+  // Comparisons saved before the 3-month choice existed used 30 days.
+  const withPeriod = (limits: Workspace["business"]["limits"]) => ({
+    ...limits,
+    rankingMonths: limits.rankingMonths ?? 1,
+  });
   return (
     JSON.stringify([
       comparison.economics,
-      comparison.limits,
+      withPeriod(comparison.limits),
       comparison.candidates,
-    ]) !== JSON.stringify([business.economics, business.limits, candidates])
+    ]) !==
+    JSON.stringify([business.economics, withPeriod(business.limits), candidates])
   );
 }
 

@@ -2,6 +2,7 @@ import { Ban, CircleCheck, Clock, Play } from "lucide-react";
 import { Badge } from "@/components/ui/display";
 import {
   compareWithForecast,
+  measuredNet,
   observedNet,
   type ForecastComparison,
 } from "@/lib/engine";
@@ -45,13 +46,9 @@ export const COMPARISON_TEXT: Record<ForecastComparison, string> = {
 /** Actual net for an experiment, and where it fell against the forecast. */
 export function netOutcome({ result, forecast }: Experiment) {
   const actual = result ? observedNet(result) : null;
-  const { low, base, high } = forecast.evaluation.scenarios;
+  const { low, base, high } = measuredNet(forecast.evaluation);
   return {
     actual,
-    comparison: compareWithForecast(actual, [
-      low.netCents,
-      base.netCents,
-      high.netCents,
-    ]),
+    comparison: compareWithForecast(actual, [low, base, high]),
   };
 }

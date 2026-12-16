@@ -43,6 +43,7 @@ function toResult(row: ResultRow) {
     directCostsCents: row.direct_costs_cents,
     attribution: row.attribution,
     notes: row.notes,
+    endedEarlyConfirmed: row.ended_early_confirmed,
   };
 }
 
@@ -78,6 +79,7 @@ export function toWorkspace(rows: WorkspaceRows): Workspace {
         budgetCents: rows.budget_cents,
         capacityNewCustomers: rows.capacity_new_customers,
         lossLimitCents: rows.loss_limit_cents,
+        rankingMonths: rows.ranking_months === 3 ? 3 : 1,
       },
     },
     neighborhoods: rows.neighborhoods
@@ -156,6 +158,7 @@ export function fromBusiness({
     budget_cents: limits.budgetCents,
     capacity_new_customers: limits.capacityNewCustomers,
     loss_limit_cents: limits.lossLimitCents,
+    ranking_months: limits.rankingMonths ?? 1,
   };
 }
 
@@ -240,5 +243,6 @@ export function fromResult(result: ExperimentResult) {
     direct_costs_cents: result.directCostsCents,
     attribution: result.attribution,
     notes: result.notes,
+    ended_early_confirmed: result.endedEarlyConfirmed,
   };
 }

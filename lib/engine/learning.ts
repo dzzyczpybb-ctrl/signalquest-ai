@@ -18,9 +18,16 @@ export interface ObservedResult {
   exposure: number | null;
   attribution: AttributionMethod | null;
   ranFullPeriod: boolean | null;
+  /**
+   * For a campaign ended before the measurement period: true when the owner
+   * confirmed no more customers could still come from it.
+   */
+  endedEarlyConfirmed: boolean | null;
   /** ISO dates, YYYY-MM-DD. */
   startDate: string | null;
   endDate: string | null;
+  /** Where it ran. Null if unknown. */
+  neighborhoodId: string | null;
 }
 
 export type ResultExclusion =
@@ -33,7 +40,9 @@ export type ResultExclusion =
   | "exposure_unknown"
   | "invalid_data"
   | "unreliable_attribution"
-  | "duration_unknown";
+  | "duration_unknown"
+  /** Ended before the measurement period without the owner confirming it was over. */
+  | "ended_early";
 
 export interface LearningInput {
   businessId: string;
@@ -41,6 +50,10 @@ export interface LearningInput {
   /** The owner's own estimate for the planned exposure. */
   ownerEstimate: CustomerRange;
   plannedExposure: number | null;
+  /** Where and when the planned test runs, so unlike past results count less. */
+  plannedNeighborhoodId?: string | null;
+  /** ISO date, YYYY-MM-DD. */
+  plannedStartDate?: string | null;
   results: readonly ObservedResult[];
 }
 
@@ -54,15 +67,22 @@ export interface LearningResult {
     | "invalid_input"
     /** The planned test is too far outside what has been observed. */
     | "out_of_range";
-  /** 10th, 50th and 90th percentiles. A suggestion for the owner to accept or edit. */
+  /**
+   * Low and high are the 10th and 90th percentiles; base is the average, to one
+   * decimal. A suggestion for the owner to accept or edit.
+   */
   suggestion: CustomerRange | null;
-  /** Long-run average, for explanation only. */
+  /** The average before rounding. */
   expectedCustomers: number | null;
+  /** The middle outcome (50th percentile), shown beside the average. */
+  middleCustomers: number | null;
   /** How much the suggestion still rests on the owner's estimate, 0 to 1. */
   ownerEstimateWeight: number;
   used: string[];
   /** Used results from campaigns shorter than the measurement period. */
   shortRuns: string[];
+  /** Used results from another area, season or size, which widened the range. */
+  unlike: string[];
   excluded: { experimentId: string; reasons: ResultExclusion[] }[];
 }
 
@@ -116,12 +136,53 @@ function exclusionsFor(
     reasons.push("unreliable_attribution");
   if (result.ranFullPeriod !== true && !hasRecordedDates(result))
     reasons.push("duration_unknown");
+  // Late sign-ups would make a campaign stopped early look worse than it was.
+  if (
+    result.ranFullPeriod === false &&
+    hasRecordedDates(result) &&
+    result.endedEarlyConfirmed !== true
+  )
+    reasons.push("ended_early");
 
   return reasons;
 }
 
 function isValidEstimate({ low, base, high }: CustomerRange): boolean {
   return low >= 0 && low <= base && base <= high && Number.isFinite(high);
+}
+
+/** 0 winter (Dec to Feb), 1 spring, 2 summer, 3 fall. Null if no date. */
+function seasonOf(date: string | null | undefined): number | null {
+  const time = parseDate(date ?? null);
+  if (time === null) return null;
+  return Math.floor(((new Date(time).getUTCMonth() + 1) % 12) / 3);
+}
+
+/**
+ * How many ways a past result differs from the planned test: another area,
+ * another season, or less than half or more than double the size.
+ */
+function differencesFrom(
+  result: ObservedResult,
+  input: LearningInput,
+): number {
+  const { plannedNeighborhoodId, plannedStartDate, plannedExposure } = input;
+  let differences = 0;
+  if (
+    plannedNeighborhoodId &&
+    result.neighborhoodId &&
+    plannedNeighborhoodId !== result.neighborhoodId
+  )
+    differences += 1;
+  const plannedSeason = seasonOf(plannedStartDate);
+  const pastSeason = seasonOf(result.startDate);
+  if (plannedSeason !== null && pastSeason !== null && plannedSeason !== pastSeason)
+    differences += 1;
+  if (plannedExposure && result.exposure) {
+    const ratio = plannedExposure / result.exposure;
+    if (ratio > 2 || ratio < 0.5) differences += 1;
+  }
+  return differences;
 }
 
 /**
@@ -186,11 +247,13 @@ export function updateEstimate(
     status: "no_evidence",
     suggestion: null,
     expectedCustomers: null,
+    middleCustomers: null,
     ownerEstimateWeight: 1,
     used: usable.map(({ experimentId }) => experimentId),
     shortRuns: usable
       .filter(({ ranFullPeriod }) => ranFullPeriod !== true)
       .map(({ experimentId }) => experimentId),
+    unlike: [],
     excluded,
   };
 
@@ -216,14 +279,29 @@ export function updateEstimate(
   const priorExposure = priorCampaigns * plannedExposure;
   let shape = priorCampaigns * priorMean;
   let exposure = priorExposure;
+  const unlike: string[] = [];
+  let differences = 0;
   for (const result of usable) {
     shape += result.payingCustomers!;
     exposure += result.exposure!;
+    const count = differencesFrom(result, input);
+    if (count > 0) unlike.push(result.experimentId);
+    differences += count * result.exposure!;
   }
 
   const expected = (shape / exposure) * plannedExposure;
+  // Results from another area, season or size say less about this test than
+  // their number suggests. Each difference (averaged by size) adds its own
+  // uncertainty to the rate: the squared coefficients of variation add up.
+  // The average stays; only the range widens, and more results can't make
+  // it narrower than the differences allow.
+  const averageDifferences = differences / (exposure - priorExposure || 1);
+  const extraVariation =
+    averageDifferences * config.learning.differenceSpread ** 2;
+  const spreadShape = 1 / (1 / shape + extraVariation);
   const summary = {
     ...base,
+    unlike,
     expectedCustomers: expected,
     ownerEstimateWeight: priorExposure / exposure,
   };
@@ -231,14 +309,18 @@ export function updateEstimate(
     return { ...summary, status: "out_of_range" };
 
   const [low, median, high] = customerPercentiles(
-    shape,
+    spreadShape,
     expected,
     [0.1, 0.5, 0.9],
   );
+  // The average matches expected dollars over many tests better than the
+  // middle, which sits lower when counts are small.
+  const average = Math.min(Math.max(Math.round(expected * 10) / 10, low), high);
   return {
     ...summary,
+    middleCustomers: median,
     status:
       usable.length < minQualifyingResults ? "limited_evidence" : "updated",
-    suggestion: { low, base: median, high },
+    suggestion: { low, base: average, high },
   };
 }

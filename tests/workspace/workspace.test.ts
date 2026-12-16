@@ -58,6 +58,7 @@ const result: ExperimentResult = {
   directCostsCents: 4500,
   attribution: "promo_code",
   notes: "",
+  endedEarlyConfirmed: null,
 };
 const shift: Shift = {
   id: "s1",
@@ -112,6 +113,73 @@ describe("the full journey", () => {
     );
     expect(comparisonIsStale(planned)).toBe(false);
     expect(comparisonIsStale(changed)).toBe(true);
+  });
+});
+
+describe("mentor review changes", () => {
+  const finished = (endDate: string, endedEarlyConfirmed: boolean | null) =>
+    run(
+      trashCanSeed,
+      { type: "compare", at },
+      plan("trash-a"),
+      start,
+      {
+        type: "completeExperiment",
+        id: "e1",
+        result: { ...result, endedEarlyConfirmed },
+        endDate,
+      },
+    );
+
+  it("learns from a test ended early only when the owner says it's over", () => {
+    expect(evidenceFor(finished("2026-11-10", true), "referral").used).toEqual(
+      ["e1"],
+    );
+    for (const answer of [false, null])
+      expect(evidenceFor(finished("2026-11-10", answer), "referral")).toMatchObject({
+        used: [],
+        excluded: [{ experimentId: "e1", reasons: ["ended_early"] }],
+      });
+    // A full 30 days needs no answer.
+    expect(evidenceFor(finished("2026-11-30", null), "referral").used).toEqual(
+      ["e1"],
+    );
+  });
+
+  it("treats a comparison saved before the 3-month choice as 30 days", () => {
+    const compared = run(trashCanSeed, { type: "compare", at });
+    const oldLimits = { ...compared.business.limits };
+    delete oldLimits.rankingMonths;
+    const old = {
+      ...compared,
+      business: { ...compared.business, limits: { ...oldLimits, rankingMonths: 1 as const } },
+      comparison: { ...compared.comparison!, limits: oldLimits },
+    };
+    expect(comparisonIsStale(old)).toBe(false);
+    const longer = run(old, {
+      type: "saveBusiness",
+      business: {
+        ...old.business,
+        limits: { ...old.business.limits, rankingMonths: 3 },
+      },
+    });
+    expect(comparisonIsStale(longer)).toBe(true);
+  });
+
+  it("ranks on 3 months when the owner chooses it", () => {
+    const longer = run(
+      trashCanSeed,
+      {
+        type: "saveBusiness",
+        business: {
+          ...trashCanSeed.business,
+          limits: { ...trashCanSeed.business.limits, rankingMonths: 3 },
+        },
+      },
+      { type: "compare", at },
+    );
+    expect(longer.comparison!.result.config.rankingHorizonMonths).toBe(3);
+    expect(workspaceSchema.safeParse(longer).success).toBe(true);
   });
 });
 

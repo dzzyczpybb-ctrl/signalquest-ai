@@ -115,6 +115,8 @@ export interface Evaluation {
   /** Based on the base case. */
   payback: Payback;
   projections: Projection[];
+  /** Months of contribution the scenarios count. Missing in forecasts saved before 1.1.0, which used 1. */
+  rankingMonths?: number;
 }
 
 /** Returns null if the ranking horizon needs a retention estimate. */
@@ -166,5 +168,6 @@ export function evaluate(
         netCents: { low: net("low"), base: net("base"), high: net("high") },
       };
     }),
+    rankingMonths: config.rankingHorizonMonths,
   };
 }

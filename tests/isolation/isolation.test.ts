@@ -157,6 +157,7 @@ const RESULT: ExperimentResult = {
   directCostsCents: null,
   attribution: "promo_code",
   notes: "",
+  endedEarlyConfirmed: null,
 };
 
 /** Puts a running test and one row in every table, the way the app would. */
@@ -416,6 +417,15 @@ describe("rules the database keeps", () => {
     expect(error?.code).toBe("23505");
   });
 
+  it("keeps the ranking period to 30 days or 3 months", async () => {
+    const set = (ranking_months: number) =>
+      a.db.from("businesses").update({ ranking_months }).eq("id", a.businessId);
+    expect((await set(2)).error).not.toBeNull();
+    expect((await set(3)).error).toBeNull();
+    expect((await read(a.db, a.businessId)).business.limits.rankingMonths).toBe(3);
+    expect((await set(1)).error).toBeNull();
+  });
+
   it("allows one business per owner", async () => {
     const { error } = await a.db.from("businesses").insert({ name: "Second" });
     expect(error?.code).toBe("23505");
@@ -499,14 +509,14 @@ describe("rules the database keeps", () => {
       a.db.rpc("complete_experiment", {
         p_experiment_id: a.experimentId,
         p_end_date: TODAY,
-        p_result: fromResult({ ...RESULT, notes: "Done" }),
+        p_result: fromResult({ ...RESULT, notes: "Done", endedEarlyConfirmed: true }),
       });
     expect((await finish()).error).toBeNull();
     const [experiment] = (await read(a.db, a.businessId)).experiments;
     expect(experiment).toMatchObject({
       status: "completed",
       endDate: TODAY,
-      result: { status: "final", notes: "Done", leads: null },
+      result: { status: "final", notes: "Done", leads: null, endedEarlyConfirmed: true },
     });
 
     expect((await finish()).error).not.toBeNull();

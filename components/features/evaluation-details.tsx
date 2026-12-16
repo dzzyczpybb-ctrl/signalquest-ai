@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Stat } from "@/components/ui/display";
 import type { Evaluation, Payback, Scenario } from "@/lib/engine";
 import { formatCents, formatNumber, plural } from "@/lib/format";
+import { periodText } from "@/lib/labels";
 
 const SCENARIOS: { key: Scenario; label: string }[] = [
   { key: "low", label: "Low" },
@@ -92,14 +93,17 @@ export function paybackText({ oneTime, recurring }: Payback): {
   return { value: "Not reached", note: "No customers in the likely case" };
 }
 
-/** The 30-day numbers the ranking is based on. */
+/** The numbers the ranking is based on: 30 days, or 3 months if the owner chose it. */
 export function ShortTermDetails({ evaluation }: { evaluation: Evaluation }) {
   const { scenarios, breakEvenCustomers, zeroCustomerExposureCents } =
     evaluation;
   const payback = paybackText(evaluation.payback);
   return (
     <div className="space-y-4">
-      <Table caption="First 30 days (estimate)" firstColumn="If it goes">
+      <Table
+        caption={`First ${periodText(evaluation.rankingMonths)} (estimate)`}
+        firstColumn="If it goes"
+      >
         <Row
           label="New customers"
           cell={(key) => formatNumber(scenarios[key].customers)}
@@ -110,7 +114,7 @@ export function ShortTermDetails({ evaluation }: { evaluation: Evaluation }) {
           cell={(key) => <Money cents={scenarios[key].netCents} />}
         />
         <Row
-          label="Marketing per customer"
+          label="Marketing spend per new customer"
           cell={(key) => <Money cents={scenarios[key].cacCents} unknown="Unknown" />}
         />
       </Table>

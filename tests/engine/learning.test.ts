@@ -68,10 +68,11 @@ describe("which results count", () => {
     },
   );
 
-  it("accepts a short campaign with recorded dates, and flags it", () => {
+  it("accepts a short campaign the owner says is over, and flags it", () => {
     const result = learn([
       observed({
         ranFullPeriod: false,
+        endedEarlyConfirmed: true,
         startDate: "2026-05-01",
         endDate: "2026-05-10",
       }),
@@ -79,6 +80,24 @@ describe("which results count", () => {
     expect(result.used).toEqual(["x1"]);
     expect(result.shortRuns).toEqual(["x1"]);
   });
+
+  it.each([false, null])(
+    "leaves out a short campaign unless the owner says it's over (%s)",
+    (endedEarlyConfirmed) => {
+      const result = learn([
+        observed({
+          ranFullPeriod: false,
+          endedEarlyConfirmed,
+          startDate: "2026-05-01",
+          endDate: "2026-05-10",
+        }),
+      ]);
+      expect(result.used).toEqual([]);
+      expect(result.excluded).toEqual([
+        { experimentId: "x1", reasons: ["ended_early"] },
+      ]);
+    },
+  );
 
   it("counts an experiment once", () => {
     const result = learn([observed(), observed()]);
@@ -183,6 +202,82 @@ describe("updating the estimate", () => {
 
   it("records the rule version", () => {
     expect(learn([]).ruleVersion).toBe(RULE_VERSION);
+  });
+});
+
+describe("the likely number is the average", () => {
+  it("suggests the average to one decimal, and gives the middle beside it", () => {
+    const result = learn(repeated(3, { payingCustomers: 1 }));
+    const { suggestion, expectedCustomers, middleCustomers } = result;
+    expect(suggestion!.base).toBe(Math.round(expectedCustomers! * 10) / 10);
+    expect(Number.isInteger(middleCustomers)).toBe(true);
+    expect(suggestion!.low).toBeLessThanOrEqual(suggestion!.base);
+    expect(suggestion!.high).toBeGreaterThanOrEqual(suggestion!.base);
+  });
+
+  it("sits above the middle when sign-ups are few", () => {
+    // Small counts are skewed: the odd good run pulls the average up.
+    const result = learn(repeated(3, { payingCustomers: 1 }));
+    expect(result.middleCustomers).toBe(1);
+    expect(result.suggestion!.base).toBeGreaterThan(1);
+  });
+});
+
+describe("past tests that differ widen the range", () => {
+  const planned = {
+    plannedNeighborhoodId: "zone-a",
+    plannedStartDate: "2026-07-01",
+  };
+  const alike = {
+    neighborhoodId: "zone-a",
+    startDate: "2026-06-10",
+    payingCustomers: 10,
+  };
+  const spread = (results: ObservedResult[]) => {
+    const { low, high } = learn(results, planned).suggestion!;
+    return high - low;
+  };
+
+  it("doesn't change anything for results like the planned test", () => {
+    const result = learn(repeated(4, alike), planned);
+    expect(result.unlike).toEqual([]);
+    expect(result).toEqual(learn(repeated(4, alike)));
+  });
+
+  it.each([
+    ["another area", { ...alike, neighborhoodId: "zone-b" }],
+    ["another season", { ...alike, startDate: "2026-01-10" }],
+    // Same rate per household, but more than double the size.
+    ["a much bigger test", { ...alike, exposure: 900, payingCustomers: 45 }],
+  ])("widens the range for %s, keeping the average", (_, differs) => {
+    const result = learn(repeated(3, differs), planned);
+    expect(result.unlike).toEqual(["x0", "x1", "x2"]);
+    // The same results with nothing to compare against.
+    expect(result.expectedCustomers).toBe(
+      learn(repeated(3, differs)).expectedCustomers,
+    );
+    expect(spread(repeated(3, differs))).toBeGreaterThan(
+      spread(repeated(3, alike)),
+    );
+  });
+
+  it("widens more for each extra difference", () => {
+    const area = { ...alike, neighborhoodId: "zone-b" };
+    const both = { ...area, startDate: "2026-01-10" };
+    expect(spread(repeated(5, both))).toBeGreaterThan(
+      spread(repeated(5, area)),
+    );
+  });
+
+  it("stays wide however many unlike results there are", () => {
+    const area = { ...alike, neighborhoodId: "zone-b" };
+    expect(spread(repeated(200, area))).toBeGreaterThan(
+      spread(repeated(200, alike)),
+    );
+  });
+
+  it("ignores what isn't known", () => {
+    expect(learn(repeated(2), planned).unlike).toEqual([]);
   });
 });
 

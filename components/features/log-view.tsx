@@ -35,6 +35,7 @@ import type {
   ExperimentResult,
   Shift,
 } from "@/lib/workspace/types";
+import { EndedEarlyQuestion, endedEarly } from "./ended-early";
 import { experimentTitle } from "./experiment-bits";
 import { QuickFinish, QuickShift } from "./quick-log";
 import { ShiftStreets } from "./shift-streets";
@@ -243,6 +244,7 @@ const BLANK_RESULT: ExperimentResult = {
   directCostsCents: null,
   attribution: null,
   notes: "",
+  endedEarlyConfirmed: null,
 };
 
 function FinalResults({ experiment }: { experiment: Experiment }) {
@@ -261,12 +263,16 @@ function FinalResults({ experiment }: { experiment: Experiment }) {
   const [endDate, setEndDate] = useState(todayIso);
   const [showErrors, setShowErrors] = useState(false);
   const [savedDraft, setSavedDraft] = useState(false);
+  const [isOver, setIsOver] = useState<boolean | null>(null);
+  const days = daysRun(startDate, endDate);
+  const isEarly = endedEarly(days);
 
   const result: ExperimentResult = {
     ...draft,
     attribution:
       attribution === "unknown" || attribution === "" ? null : attribution,
     notes: draft.notes.trim(),
+    endedEarlyConfirmed: isEarly ? isOver : null,
   };
   const amountKeys: AmountKey[] = [
     "payingCustomers",
@@ -280,8 +286,10 @@ function FinalResults({ experiment }: { experiment: Experiment }) {
   const isMissing = (key: AmountKey) => draft[key] === null && !unknown[key];
   const endDateError = dateError(endDate, startDate);
   const hasErrors =
-    amountKeys.some(isMissing) || attribution === "" || Boolean(endDateError);
-  const days = daysRun(startDate, endDate);
+    amountKeys.some(isMissing) ||
+    attribution === "" ||
+    Boolean(endDateError) ||
+    (isEarly && isOver === null);
 
   function change(next: Partial<ExperimentResult>) {
     setDraft({ ...draft, ...next });
@@ -406,6 +414,16 @@ function FinalResults({ experiment }: { experiment: Experiment }) {
           error={endDateError}
           onChange={(event) => setEndDate(event.target.value)}
         />
+        {isEarly && (
+          <div className="sm:col-span-2">
+            <EndedEarlyQuestion
+              days={days}
+              value={isOver}
+              onChange={setIsOver}
+              showError={showErrors}
+            />
+          </div>
+        )}
         <div className="sm:col-span-2">
           <TextAreaField
             label="Notes (optional)"
@@ -437,11 +455,11 @@ function FinalResults({ experiment }: { experiment: Experiment }) {
           message={
             <>
               <p>You won&apos;t be able to change the results afterwards.</p>
-              {days !== null && days < MEASUREMENT_DAYS && (
+              {isEarly && isOver === false && (
                 <p className="mt-2 text-warning-text">
-                  It has only run for {plural(days, "day")} of{" "}
-                  {MEASUREMENT_DAYS}. Finishing early may miss customers who
-                  sign up later.
+                  It ran {plural(days, "day")} of {MEASUREMENT_DAYS} and more
+                  customers may still come, so it won&apos;t change future
+                  guesses.
                 </p>
               )}
               {result.payingCustomers === null && (

@@ -71,6 +71,10 @@ test("a day is logged with big buttons, and finishing takes three questions", as
   await inside.getByText("They gave the promo code").click();
   // $150 at the usual price, $45 to do the work, $10 of door hangers.
   await expect(inside.getByText("You made $95 after costs")).toBeVisible();
+  // Started today, so it ends early: it won't finish until this is answered.
+  await inside.getByRole("button", { name: "Finish test" }).click();
+  await expect(inside.getByText("Say whether more customers could still come.")).toBeVisible();
+  await inside.getByText("No, it's over").click();
   await expectUsable(inside);
   await inside.getByRole("button", { name: "Finish test" }).click();
   await inside.getByRole("dialog").getByRole("button", { name: "Finish test" }).click();

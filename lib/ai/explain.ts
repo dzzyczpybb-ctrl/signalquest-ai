@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { BusinessLimits, Candidate, RankingResult } from "@/lib/engine";
 import { formatCents, plural } from "@/lib/format";
-import { CHANNEL_LABEL, exclusionText } from "@/lib/labels";
+import { CHANNEL_LABEL, exclusionText, periodText } from "@/lib/labels";
 
 /**
  * "Explain this in plain words" for a comparison. The engine has already done
@@ -54,8 +54,12 @@ export function explainFacts(
   const title = (candidate: Candidate) =>
     `${CHANNEL_LABEL[candidate.channel]} in ${areaName(candidate)}`;
   const { decision, ranked, excluded } = result;
+  const months = result.config.rankingHorizonMonths;
+  allowed.add(key(months));
 
-  const lines: string[] = ["All amounts are estimates for the first 30 days, after costs."];
+  const lines: string[] = [
+    `All amounts are estimates for the first ${periodText(months)}, after costs.`,
+  ];
   if (decision.kind === "test") {
     const best = ranked.find(({ candidate }) => candidate.id === decision.candidateId);
     if (best) lines.push(`Recommendation: run "${title(best.candidate)}".`);
@@ -84,10 +88,12 @@ export function explainFacts(
       ].join(" "),
     );
   }
-  for (const { candidate, reasons } of excluded)
+  for (const { candidate, reasons, evaluation } of excluded) {
+    if (evaluation) money(evaluation.worstCaseLossCents);
     lines.push(
-      `Left out: "${title(candidate)}". ${reasons.map((reason) => exclusionText(reason, limits)).join(" ")}`,
+      `Left out: "${title(candidate)}". ${reasons.map((reason) => exclusionText(reason, limits, evaluation)).join(" ")}`,
     );
+  }
 
   // Reasons for leaving a test out can quote the owner's limits.
   for (const cents of [limits.budgetCents, limits.lossLimitCents]) money(cents);

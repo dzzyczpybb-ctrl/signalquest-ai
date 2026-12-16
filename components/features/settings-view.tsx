@@ -25,6 +25,19 @@ import { formatCents } from "@/lib/format";
 import { CYCLE_LABEL, ECONOMICS_TEXT } from "@/lib/labels";
 import type { Business } from "@/lib/workspace/types";
 
+const RANKING_CHOICES = [
+  {
+    months: 1,
+    label: "First 30 days",
+    hint: "The default. Counts one month of each regular customer.",
+  },
+  {
+    months: 3,
+    label: "First 3 months",
+    hint: "Counts up to 3 months, if they usually stay that long.",
+  },
+] as const;
+
 const BLANK_ONE_TIME: OneTimePlan = { revenueCents: null, directCostCents: null };
 const BLANK_RECURRING: RecurringPlan = {
   revenuePerCycleCents: null,
@@ -73,6 +86,14 @@ function BusinessForm({
     submitted && draft.name.trim() === ""
       ? "Enter your business name."
       : undefined;
+  // Three months only differs from 30 days for customers who keep paying.
+  const rankingMonths = sells.recurring ? (limits.rankingMonths ?? 1) : 1;
+  const rankingError =
+    submitted &&
+    rankingMonths === 3 &&
+    recurringPlan.expectedRetentionMonths === null
+      ? "Enter how long customers usually stay above, or compare on 30 days."
+      : undefined;
   const zipError =
     submitted && draft.zip !== "" && !/^\d{5}$/.test(draft.zip)
       ? "Enter a 5-digit ZIP code, or leave this blank."
@@ -86,16 +107,26 @@ function BusinessForm({
     event.preventDefault();
     setSubmitted(true);
     const zipIsValid = draft.zip === "" || /^\d{5}$/.test(draft.zip);
-    const isReady = resolved.ok && limits.budgetCents !== null && zipIsValid;
+    const isReady =
+      resolved.ok &&
+      limits.budgetCents !== null &&
+      zipIsValid &&
+      !(rankingMonths === 3 && recurringPlan.expectedRetentionMonths === null);
     if (!isReady || draft.name.trim() === "") return;
-    onSave({ ...draft, name: draft.name.trim(), economics });
+    onSave({
+      ...draft,
+      name: draft.name.trim(),
+      economics,
+      limits: { ...limits, rankingMonths },
+    });
   }
 
   const firstMonth = resolved.ok
     ? contributionOverMonths(resolved.value, 1)
     : null;
   const lifetime = resolved.ok ? lifetimeContribution(resolved.value) : null;
-  const hasErrors = issues.length > 0 || budgetError || nameError || zipError;
+  const hasErrors =
+    issues.length > 0 || budgetError || nameError || zipError || rankingError;
 
   return (
     <form onSubmit={submit} noValidate className="space-y-6">
@@ -274,6 +305,45 @@ function BusinessForm({
             it&apos;s an estimate.
           </p>
         )}
+
+        {sells.recurring && (
+          <fieldset className="mt-6">
+            <legend className="font-medium">How far ahead to compare tests</legend>
+            <p className="text-sm text-muted">
+              Regular customers keep paying, so a longer view can favor tests
+              that bring more of them. Shorter is more cautious.
+            </p>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              {RANKING_CHOICES.map((choice) => (
+                <label
+                  key={choice.months}
+                  className={`flex min-h-12 cursor-pointer items-start gap-3 rounded-button border px-4 py-3 ${
+                    rankingMonths === choice.months
+                      ? "border-signal ring-1 ring-signal"
+                      : "border-muted/70"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="ranking-months"
+                    checked={rankingMonths === choice.months}
+                    onChange={() => setLimits({ rankingMonths: choice.months })}
+                    className="mt-0.5 size-5 shrink-0 accent-signal"
+                  />
+                  <span>
+                    <span className="block">{choice.label}</span>
+                    <span className="block text-sm text-muted">
+                      {choice.hint}
+                    </span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            {rankingError && (
+              <p className="mt-2 text-sm text-danger-text">{rankingError}</p>
+            )}
+          </fieldset>
+        )}
       </Card>
 
       <Card labelledBy="limits-title">
@@ -292,7 +362,7 @@ function BusinessForm({
           />
           <NumberField
             label="New customers you can take on"
-            hint="In 30 days. Leave blank if you don't know."
+            hint="In a month. Leave blank if you don't know."
             value={limits.capacityNewCustomers}
             onChange={(capacityNewCustomers) =>
               setLimits({ capacityNewCustomers })

@@ -66,6 +66,8 @@ export async function runOneTest(page: Page, basePath: string) {
   await page
     .getByLabel("How do you know they came from this test?")
     .selectOption("promo_code");
+  // Started today, so it ends early and asks whether it's really over.
+  await page.getByText("No, it's over").click();
   await button("Finish test").first().click();
   await page.getByRole("dialog").getByRole("button", { name: "Finish test" }).click();
 

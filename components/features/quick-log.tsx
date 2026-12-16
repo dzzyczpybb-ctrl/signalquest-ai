@@ -22,12 +22,9 @@ import {
   todayIso,
 } from "@/lib/format";
 import { newId } from "@/lib/id";
-import {
-  MEASUREMENT_DAYS,
-  daysRun,
-  shiftTotals,
-} from "@/lib/workspace/selectors";
+import { daysRun, shiftTotals } from "@/lib/workspace/selectors";
 import type { Experiment, ExperimentResult } from "@/lib/workspace/types";
+import { EndedEarlyQuestion, endedEarly } from "./ended-early";
 import { ShiftStreets } from "./shift-streets";
 
 const REACH_WORD: Record<"flyer" | "referral", { one: string; many: string }> =
@@ -338,6 +335,7 @@ export function QuickFinish({ experiment }: { experiment: Experiment }) {
   const [directCosts, setDirectCosts] = useState<number | null>(null);
   const [endDate, setEndDate] = useState(todayIso);
   const [isChangingEnd, setIsChangingEnd] = useState(false);
+  const [isOver, setIsOver] = useState<boolean | null>(null);
   const [notes, setNotes] = useState("");
   const [showErrors, setShowErrors] = useState(false);
 
@@ -367,11 +365,15 @@ export function QuickFinish({ experiment }: { experiment: Experiment }) {
       : directCosts,
     attribution: howKnown === "unknown" || howKnown === "" ? null : howKnown,
     notes: notes.trim(),
+    endedEarlyConfirmed: null,
   };
   const net = observedNet(result);
   const days = daysRun(startDate, endDate);
+  const isEarly = endedEarly(days);
+  if (isEarly) result.endedEarlyConfirmed = isOver;
   const endError = dateError(endDate, startDate);
-  const hasErrors = howKnown === "" || Boolean(endError);
+  const needsOver = isEarly && isOver === null;
+  const hasErrors = howKnown === "" || Boolean(endError) || needsOver;
 
   return (
     <Card labelledBy="finish-title">
@@ -562,11 +564,13 @@ export function QuickFinish({ experiment }: { experiment: Experiment }) {
             </button>
           </p>
         )}
-        {days !== null && days < MEASUREMENT_DAYS && (
-          <p className="mt-1 text-sm text-warning-text">
-            That&apos;s less than {MEASUREMENT_DAYS} days, so customers who sign
-            up later may be missed.
-          </p>
+        {isEarly && (
+          <EndedEarlyQuestion
+            days={days}
+            value={isOver}
+            onChange={setIsOver}
+            showError={showErrors}
+          />
         )}
         <details className="mt-3">
           <summary className="flex min-h-11 cursor-pointer items-center font-medium text-signal">
@@ -608,7 +612,9 @@ export function QuickFinish({ experiment }: { experiment: Experiment }) {
 
       {showErrors && hasErrors && (
         <Alert tone="error" className="mt-4">
-          {howKnown === "" ? "Answer question 2 first." : endError}
+          {howKnown === ""
+            ? "Answer question 2 first."
+            : (endError ?? "Say whether more customers could still come.")}
         </Alert>
       )}
 

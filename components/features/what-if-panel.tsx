@@ -7,7 +7,7 @@ import { Card, SectionTitle, Stat } from "@/components/ui/display";
 import { SelectField } from "@/components/ui/fields";
 import { Slider } from "@/components/ui/slider";
 import { formatCents, formatNumber, plural } from "@/lib/format";
-import { exclusionText } from "@/lib/labels";
+import { exclusionText, periodText } from "@/lib/labels";
 import type { Comparison, LabCandidate } from "@/lib/workspace/types";
 import {
   customerWorth,
@@ -30,7 +30,9 @@ function verdict(
   );
   if (left)
     return `We'd leave this test out. ${left.reasons
-      .map((reason) => exclusionText(reason, comparison.limits))
+      .map((reason) =>
+        exclusionText(reason, comparison.limits, left.evaluation),
+      )
       .join(" ")}`;
   const item = ranked.find(
     ({ candidate }) => candidate.id === trial.candidateId,
@@ -41,7 +43,7 @@ function verdict(
       ? `We'd recommend this test out of the ${ranked.length} within your limits.`
       : "We'd recommend this test. It's the only one within your limits.";
   if (item.evaluation.scenarios.base.netCents <= 0)
-    return "It wouldn't make its money back in 30 days, so we wouldn't recommend it.";
+    return `It wouldn't make its money back in ${periodText(item.evaluation.rankingMonths)}, so we wouldn't recommend it.`;
   return `It would come in at number ${item.rank} of ${ranked.length}.`;
 }
 
@@ -58,7 +60,9 @@ export function WhatIfPanel({
   firstId: string;
   titleOf: (candidate: LabCandidate) => string;
 }) {
-  const worth = customerWorth(comparison.economics) ?? 0;
+  const months = comparison.limits.rankingMonths ?? 1;
+  const period = periodText(months);
+  const worth = customerWorth(comparison.economics, months) ?? 0;
   const startFor = (id: string): WhatIf => {
     const { customers, marketingSpendCents } = comparison.candidates.find(
       (candidate) => candidate.id === id,
@@ -129,7 +133,7 @@ export function WhatIfPanel({
           />
           <Slider
             label="Value of a new customer"
-            hint="First 30 days, after direct costs. This changes every test."
+            hint={`First ${period}, after direct costs. This changes every test.`}
             value={trial.worthCents}
             usual={start.worthCents}
             max={roomAbove(start.worthCents, 2000, 100)}
@@ -141,7 +145,7 @@ export function WhatIfPanel({
         <div className="flex flex-col rounded-card bg-canvas p-5 sm:p-6">
           <div aria-live="polite">
             <p className="text-sm text-muted">
-              Likely net in 30 days (estimate)
+              Likely net in {period} (estimate)
             </p>
             <p
               className={`text-hero font-semibold sm:text-5xl ${

@@ -1,4 +1,9 @@
-import { marketingCac, observedNet, type Channel } from "@/lib/engine";
+import {
+  marketingCac,
+  measuredNet,
+  observedNet,
+  type Channel,
+} from "@/lib/engine";
 import { MEASUREMENT_DAYS, daysRun, knownTotal } from "./selectors";
 import type { Experiment } from "./types";
 
@@ -86,7 +91,7 @@ export function runningTotal(completed: Experiment[]): RunningPoint[] {
     )
     .map((experiment) => {
       actualCents += netOf(experiment)!;
-      likelyCents += experiment.forecast.evaluation.scenarios.base.netCents;
+      likelyCents += measuredNet(experiment.forecast.evaluation).base;
       return { experiment, actualCents, likelyCents };
     });
 }

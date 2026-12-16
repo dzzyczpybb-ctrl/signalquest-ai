@@ -119,6 +119,7 @@ test("a new owner can do the whole loop, then delete everything", async ({
   await expect(page.getByText(/^So far: 2 new customers/)).toBeVisible();
   await expect(page.getByText("Your daily logs add up to 2.")).toBeVisible();
   await page.getByText("They gave the promo code").click();
+  await page.getByText("No, it's over").click();
   await expectUsable(page);
   await page.getByRole("button", { name: "Finish test" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Finish test" }).click();

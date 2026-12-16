@@ -1,6 +1,6 @@
 import { CYCLES_PER_MONTH, resolveEconomics } from "./economics";
-import { marketingCac, roundCents } from "./metrics";
-import type { BusinessEconomics } from "./types";
+import { marketingCac, roundCents, type Evaluation } from "./metrics";
+import type { BusinessEconomics, Scenario } from "./types";
 
 /** What actually happened over the measurement period. Null means unknown. */
 export interface ActualTotals {
@@ -32,6 +32,21 @@ export function observedCac(actual: ActualTotals): number | null {
   return marketingSpendCents === null || payingCustomers === null
     ? null
     : marketingCac(marketingSpendCents, payingCustomers);
+}
+
+/**
+ * The forecast net over the 30-day measurement period, which is what actual
+ * results are compared with. A forecast ranked over 3 months keeps its 30-day
+ * numbers among its projections.
+ */
+export function measuredNet(evaluation: Evaluation): Record<Scenario, number> {
+  const { scenarios, projections, rankingMonths = 1 } = evaluation;
+  const firstMonth = projections.find(({ months }) => months === 1)?.netCents;
+  const pick = (name: Scenario) =>
+    rankingMonths === 1
+      ? scenarios[name].netCents
+      : (firstMonth?.[name] ?? scenarios[name].netCents);
+  return { low: pick("low"), base: pick("base"), high: pick("high") };
 }
 
 export type ForecastComparison = "below" | "within" | "above";

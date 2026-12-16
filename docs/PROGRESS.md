@@ -1,15 +1,15 @@
 # Progress
 
-**Last updated:** 2026-12-14
+**Last updated:** 2026-12-16
 
-**Now:** Phase 4 is in progress. Everything so far is on `main`: the Irvine map, security work, new look, clickable streets, the step-by-step test setup and easier logging (simpler-app parts 1 and 2), the side-by-side comparison, the security audit, and the AI helper pieces 1 to 3 (plain-words explanation, flyer wording, ideas from the web; local model, on only with `npm run dev`; web search needs `TAVILY_API_KEY`). The founder merged `guided-setup` and then `ai-helper` into `main` on 2026-12-14, and `real-accounts-guided` on 2026-12-15, and `idea-lookup` on 2026-12-16. Nothing is online. The code is backed up to a private GitHub repository (since 2026-12-15); after each commit, run `git push origin --all`.
+**Now:** Phase 4 is in progress. Everything so far is on `main`: the Irvine map, security work, new look, clickable streets, the step-by-step test setup and easier logging (simpler-app parts 1 and 2), the side-by-side comparison, the security audit, and the AI helper pieces 1 to 3 (plain-words explanation, flyer wording, ideas from the web; local model, on only with `npm run dev`; web search needs `TAVILY_API_KEY`). The founder merged `guided-setup` and then `ai-helper` into `main` on 2026-12-14, and `real-accounts-guided` on 2026-12-15, and `idea-lookup` on 2026-12-16. The mentor's changes (rules 1.1.0) are on branch `mentor-changes`, waiting for the founder's yes to merge. Nothing is online. The code is backed up to a private GitHub repository (since 2026-12-15); after each commit, run `git push origin --all`.
 
 **Simpler app plan, approved by the founder on 2026-12-14 one part at a time:**
 1. Start a test one step at a time, with more marketing ideas and "Plan it for me". **Done, in the demos and real accounts** (accounts from 2026-12-15, merged into `main`).
 2. Easier logging (a "Log today" button with + and − counters, finishing in 3 questions) and results that lead with a plain answer. **Done, in the demos and real accounts** (accounts from 2026-12-15).
 3. A real AI helper. **Piece 1, "Explain this in plain words" on the results page, and piece 2, "Write my flyer" (or message, or ad) on a planned test, are done** (local model on this Mac, merged into `main`). **Piece 3, "Find more ideas" from the web on Start a test, is built** (decision T42, merged into `main` on 2026-12-16). The founder added the Tavily key on 2026-12-16 and it was tried live.
 
-**Next step:** the founder picks one. Each needs a yes:
+**Next step:** the founder decides whether to merge `mentor-changes` into `main`. After that, they pick one. Each needs a yes:
 - Put the preview online. **Not approved. On 2026-12-13 the founder chose to keep the app on this Mac for now. When it does go online, only they and their mentor should have the code. Wait for them to bring it up.** Run the dry run again first, because the new look and the streets added files.
 - Redesign step 2: a flyer studio. Step 3: drop routes and QR scan counts, which need database changes.
 
@@ -26,6 +26,19 @@ After a yes:
 **Waiting on the founder:** set the minimum password length to 10 in Supabase (Authentication, then Sign In / Providers, then Email). The app already checks this. Supabase's own setting is a second lock.
 
 ## Phase 4: so far
+
+### Mentor's changes to the calculation rules (2026-12-16)
+
+Decisions C1, C5, C6, C9, C10, C13, C17, C18 and T43; rules version 1.1.0, on branch `mentor-changes`. The founder answered "yes you do what best" to all five changes.
+1. **"Likely" is the average**, to one decimal, with the middle shown beside it when they differ ("Likely is the average over many tests, 4.1. Half the time you'd get 4 customers or fewer").
+2. **Wider ranges** when past tests ran in another area or season, or at a very different size. Each difference adds about a quarter of uncertainty to the rate (our assumption, C17); the average doesn't move. The screen says why the range is wider.
+3. **Tests ended early** count toward learning only if the owner answers "No, it's over" to "Could more customers still come from it?". Both finish forms ask, and need an answer.
+4. **3-month ranking** in Settings, for owners with recurring customers. Every ranking screen then says "3 months". Results are still compared with the forecast's 30-day numbers.
+5. **Wording:** "If nobody signs up, you'd lose $X, more than your $Y limit", and "Marketing spend per new customer" everywhere.
+
+Database: two new columns and an updated finish function (`supabase/migrations/20261216000000_mentor_review.sql`), applied to `signalquest-dev` on 2026-12-16; `database.types.ts` regenerated. Saved forecasts keep the rules they were made with; old comparisons count as 30 days.
+
+Checks: `npm test` 327 passed (18 new), lint and types clean, `npm run test:isolation` 61 of 61 (one new: the period must be 1 or 3, and the "it's over" answer is saved), `npm run test:e2e` 96 passed. The browser tests now answer "No, it's over", since their tests start and finish the same day; one checks the form won't finish until it's answered. Checked by eye in the lawn-care demo: the 3-month choice in Settings, a comparison saying "3 months" throughout, the new suggestion notes, and the early-end question, at 375px dark, 768px light and desktop, with no sideways scroll. The demo data was put back afterwards.
 
 ### AI helper, piece 3: ideas from the web (2026-12-15)
 

@@ -54,9 +54,14 @@ import {
   toCandidate,
   type PlanDraft,
 } from "@/lib/ideas/plan";
-import { WARNING_TEXT, exclusionText } from "@/lib/labels";
-import { activeExperiment, candidateErrors } from "@/lib/workspace/selectors";
+import { WARNING_TEXT, exclusionText, periodText } from "@/lib/labels";
+import {
+  activeExperiment,
+  candidateErrors,
+  suggestionFor,
+} from "@/lib/workspace/selectors";
 import type { Workspace } from "@/lib/workspace/types";
+import { LearningNote } from "./learning-note";
 
 const STEPS = [
   { id: "idea", label: "Idea" },
@@ -546,6 +551,7 @@ function GuessStep({
   onChange: (customers: PlanDraft["customers"]) => void;
   onReset: () => void;
 }) {
+  const { state } = useWorkspace();
   const errors = showErrors ? candidateErrors(toCandidate(draft, idea)) : {};
   const { starter, unit } = idea;
   const { customers } = draft;
@@ -553,14 +559,24 @@ function GuessStep({
     onChange({ ...customers, ...change });
 
   let basis: ReactNode = null;
-  if (draft.guessFrom === "past")
+  if (draft.guessFrom === "past") {
+    const learning = draft.ownEstimate
+      ? suggestionFor(
+          state,
+          toCandidate({ ...draft, customers: draft.ownEstimate }, idea),
+        )
+      : null;
     basis = (
-      <p>
-        <strong>From your own past results</strong> with this kind of
-        marketing, mixed with our starting guess. The more tests you finish,
-        the more it rests on your results.
-      </p>
+      <>
+        <p>
+          <strong>From your own past results</strong> with this kind of
+          marketing, mixed with our starting guess. The more tests you finish,
+          the more it rests on your results.
+        </p>
+        {learning && <LearningNote learning={learning} />}
+      </>
     );
+  }
   else if (draft.guessFrom === "starter")
     basis =
       starter.kind === "reach" ? (
@@ -602,6 +618,7 @@ function GuessStep({
           />
           <NumberField
             label="Most likely"
+            kind="decimal"
             value={customers.base}
             onChange={(base) => set({ base })}
           />
@@ -662,6 +679,7 @@ function Verdict({ evaluation }: { evaluation: Evaluation }) {
   const { scenarios, zeroCustomerExposureCents, breakEvenCustomers } =
     evaluation;
   const pays = scenarios.base.netCents > 0;
+  const period = periodText(evaluation.rankingMonths);
   return (
     <Card labelledBy="verdict-title" className={pays ? "border-signal!" : "border-gold!"}>
       <p
@@ -672,15 +690,15 @@ function Verdict({ evaluation }: { evaluation: Evaluation }) {
         ) : (
           <CirclePause aria-hidden className="size-5" />
         )}
-        {pays ? "Likely to pay off" : "Not expected to pay off in 30 days"}
+        {pays ? "Likely to pay off" : `Not expected to pay off in ${period}`}
       </p>
       <h2 id="verdict-title" className="mt-1 text-title font-semibold">
         Most likely {signed(scenarios.base.netCents)} after costs
       </h2>
       <p className="mt-1 max-w-prose text-muted">
         {breakEvenCustomers === null
-          ? "Each new customer costs more to serve than they pay in the first 30 days, so check your prices in Settings."
-          : `You need ${plural(Math.ceil(breakEvenCustomers), "new customer")} to cover the cost. Estimates for the first 30 days.`}
+          ? `Each new customer costs more to serve than they pay in the first ${period}, so check your prices in Settings.`
+          : `You need ${plural(Math.ceil(breakEvenCustomers), "new customer")} to cover the cost. Estimates for the first ${period}.`}
       </p>
       <dl className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Outcome
@@ -781,7 +799,8 @@ function CheckStep({
         title="Save a test that isn't expected to pay off?"
         message={
           <p>
-            Most likely, {title} ends the first 30 days at{" "}
+            Most likely, {title} ends the first{" "}
+            {periodText(ranked.evaluation.rankingMonths)} at{" "}
             {formatCents(ranked.evaluation.scenarios.base.netCents)}. If nobody
             signs up, you lose{" "}
             {formatCents(ranked.evaluation.zeroCustomerExposureCents)}. Only go
@@ -860,7 +879,9 @@ function CheckStep({
         <Alert tone="warning" title="This plan doesn't fit your limits yet">
           <ul className="list-disc space-y-1 pl-5">
             {left.reasons.map((reason) => (
-              <li key={reason}>{exclusionText(reason, state.business.limits)}</li>
+              <li key={reason}>
+                {exclusionText(reason, state.business.limits, left.evaluation)}
+              </li>
             ))}
           </ul>
           <Button

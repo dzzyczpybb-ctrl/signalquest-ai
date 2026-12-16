@@ -95,6 +95,9 @@ for (const look of ["light", "dark"] as const) {
     await expectAccessible(inside);
     await inside.getByRole("button", { name: "Back to the quick form" }).click();
     await inside.getByText("They gave the promo code").click();
+    // Started today, so it ends early and asks whether it's really over.
+    await inside.getByText("No, it's over").click();
+    await expectAccessible(inside);
     await inside.getByRole("button", { name: "Finish test" }).click();
     await inside.getByRole("dialog").getByRole("button", { name: "Finish test" }).click();
     await expect(inside.getByText(/It (paid off|didn't pay off)/)).toBeVisible();

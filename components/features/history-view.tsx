@@ -6,7 +6,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, EmptyState, SectionTitle } from "@/components/ui/display";
 import { PageHeader } from "@/components/workspace/page-header";
 import { useWorkspace } from "@/components/workspace/workspace-context";
-import { DEFAULT_CONFIG, type Channel } from "@/lib/engine";
+import { DEFAULT_CONFIG, measuredNet, type Channel } from "@/lib/engine";
 import { formatCents, formatDate, formatNumber, plural } from "@/lib/format";
 import { CHANNEL_LABEL, LEARNING_EXCLUSION_TEXT } from "@/lib/labels";
 import {
@@ -38,7 +38,7 @@ function ResultRow({
 }) {
   const { status, startDate, endDate, result, forecast } = experiment;
   const { actual, comparison } = netOutcome(experiment);
-  const { base } = forecast.evaluation.scenarios;
+  const base = { netCents: measuredNet(forecast.evaluation).base };
   const isDone = status === "completed";
   const outcome = comparison && COMPARISON_TEXT[comparison];
   return (
@@ -194,7 +194,7 @@ export function HistoryView() {
                 </Card>
                 <Card labelledBy="cost-title">
                   <SectionTitle id="cost-title" className="mb-4">
-                    Marketing cost per new customer
+                    Marketing spend per new customer
                   </SectionTitle>
                   <ChannelCosts completed={completed} />
                 </Card>

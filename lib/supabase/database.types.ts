@@ -31,6 +31,7 @@ export type Database = {
           one_time_revenue_cents: number | null
           owner_id: string
           radius_miles: number | null
+          ranking_months: number
           recurring_direct_cost_cents: number | null
           recurring_revenue_cents: number | null
           recurring_share: number | null
@@ -55,6 +56,7 @@ export type Database = {
           one_time_revenue_cents?: number | null
           owner_id?: string
           radius_miles?: number | null
+          ranking_months?: number
           recurring_direct_cost_cents?: number | null
           recurring_revenue_cents?: number | null
           recurring_share?: number | null
@@ -77,6 +79,7 @@ export type Database = {
           one_time_revenue_cents?: number | null
           owner_id?: string
           radius_miles?: number | null
+          ranking_months?: number
           recurring_direct_cost_cents?: number | null
           recurring_revenue_cents?: number | null
           recurring_share?: number | null
@@ -117,6 +120,7 @@ export type Database = {
           attribution: string | null
           business_id: string
           direct_costs_cents: number | null
+          ended_early_confirmed: boolean | null
           experiment_id: string
           exposure: number | null
           extra_costs_cents: number | null
@@ -132,6 +136,7 @@ export type Database = {
           attribution?: string | null
           business_id: string
           direct_costs_cents?: number | null
+          ended_early_confirmed?: boolean | null
           experiment_id: string
           exposure?: number | null
           extra_costs_cents?: number | null
@@ -146,6 +151,7 @@ export type Database = {
           attribution?: string | null
           business_id?: string
           direct_costs_cents?: number | null
+          ended_early_confirmed?: boolean | null
           experiment_id?: string
           exposure?: number | null
           extra_costs_cents?: number | null

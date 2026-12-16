@@ -8,7 +8,7 @@ import type {
   ResultExclusion,
 } from "./engine";
 import { formatCents, formatNumber } from "./format";
-import type { BusinessLimits } from "./engine";
+import type { BusinessLimits, Evaluation } from "./engine";
 import type { CoverageStatus } from "./map/coverage";
 import type { Experiment } from "./workspace/types";
 
@@ -52,14 +52,24 @@ export const ATTRIBUTION_LABEL: Record<AttributionMethod, string> = {
 export function exclusionText(
   reason: ExclusionReason,
   limits: BusinessLimits,
+  evaluation: Evaluation | null = null,
 ): string {
   switch (reason) {
     case "over_budget":
       return `The marketing spend is over your ${formatCents(limits.budgetCents)} budget.`;
     case "over_capacity":
       return `The likely number of customers is more than the ${formatNumber(limits.capacityNewCustomers)} you can take on.`;
-    case "over_loss_limit":
-      return `You could lose more than your ${formatCents(limits.lossLimitCents)} limit.`;
+    case "over_loss_limit": {
+      const limit = formatCents(limits.lossLimitCents);
+      if (!evaluation) return `You could lose more than your ${limit} limit.`;
+      const worst = formatCents(evaluation.worstCaseLossCents);
+      // Usually the worst case is nobody signing up. If each customer costs
+      // more to serve than they pay, it's the most customers instead.
+      return evaluation.worstCaseLossCents ===
+        evaluation.zeroCustomerExposureCents
+        ? `If nobody signs up, you'd lose ${worst}, more than your ${limit} limit.`
+        : `Each new customer costs more to serve than they pay, so you could lose up to ${worst}, more than your ${limit} limit.`;
+    }
     case "spend_missing":
       return "The marketing spend is missing.";
     case "extra_costs_missing":
@@ -91,6 +101,7 @@ export const LEARNING_EXCLUSION_TEXT: Record<ResultExclusion, string> = {
   invalid_data: "Some of the numbers aren't valid.",
   unreliable_attribution: "We can't be sure these customers came from the test.",
   duration_unknown: "We don't know how long it ran.",
+  ended_early: "It ended early, and more customers might still have come.",
 };
 
 export const ECONOMICS_TEXT: Record<EconomicsIssue, string> = {
@@ -118,3 +129,16 @@ export const STATUS_ON_MAP: Record<CoverageStatus, string> = {
   ...COVERAGE_LABEL,
   chosen: "Chosen",
 };
+
+/**
+ * The period a ranking counts, in words: "30 days" or "3 months". Forecasts
+ * saved before the choice existed used 30 days.
+ */
+export function periodText(months = 1): string {
+  return months === 1 ? "30 days" : `${months} months`;
+}
+
+/** The same, before a noun: "30-day" or "3-month". */
+export function periodAdjective(months = 1): string {
+  return months === 1 ? "30-day" : `${months}-month`;
+}

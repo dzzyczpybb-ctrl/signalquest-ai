@@ -27,6 +27,7 @@ import {
   suggestionFor,
 } from "@/lib/workspace/selectors";
 import type { LabCandidate, Neighborhood } from "@/lib/workspace/types";
+import { LearningNote } from "./learning-note";
 
 const { maxCandidates } = DEFAULT_CONFIG;
 
@@ -160,6 +161,7 @@ function Suggestion({
         {isInUse ? "Using your past results" : "Your past results suggest"}
       </p>
       {!isInUse && <p className="mt-1">{rangeText(suggestion)}</p>}
+      <LearningNote learning={learning} />
       <p className="mt-1 text-sm text-muted">
         From {basis}.{" "}
         {learning.status === "limited_evidence" && "That's limited evidence. "}
@@ -303,6 +305,7 @@ function CandidateCard({
           />
           <NumberField
             label="Likely"
+            kind="decimal"
             value={customers.base}
             onChange={(base) => setCustomers({ base })}
           />

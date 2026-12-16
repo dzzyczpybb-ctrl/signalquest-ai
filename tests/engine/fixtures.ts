@@ -75,8 +75,10 @@ export function observed(
     exposure: 200,
     attribution: "promo_code",
     ranFullPeriod: true,
+    endedEarlyConfirmed: null,
     startDate: null,
     endDate: null,
+    neighborhoodId: null,
     ...overrides,
   };
 }

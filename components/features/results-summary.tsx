@@ -33,7 +33,7 @@ export function ResultMetrics({ completed }: { completed: Experiment[] }) {
         note={missingNote(customers.missing) ?? "As you logged them"}
       />
       <Metric
-        label="Marketing per customer"
+        label="Marketing spend per new customer"
         value={formatCents(costPerCustomer.cents)}
         note={`A new one is worth ${formatCents(customerWorth(state.business.economics))} in 30 days (estimate)`}
       />

@@ -14,7 +14,7 @@ import {
 import { TextField } from "@/components/ui/fields";
 import { PageHeader } from "@/components/workspace/page-header";
 import { useWorkspace } from "@/components/workspace/workspace-context";
-import { observedCac } from "@/lib/engine";
+import { measuredNet, observedCac } from "@/lib/engine";
 import { findIdea } from "@/lib/ideas/catalog";
 import {
   UNKNOWN,
@@ -124,14 +124,15 @@ function OutcomeCard({ experiment }: { experiment: Experiment }) {
   if (!result) return null;
   const { actual, comparison } = netOutcome(experiment);
   const { low, base, high } = forecast.evaluation.scenarios;
+  const net = measuredNet(forecast.evaluation);
 
   const netBar = (
     <RangeBar
       label="Net after costs"
       money
-      low={low.netCents}
-      base={base.netCents}
-      high={high.netCents}
+      low={net.low}
+      base={net.base}
+      high={net.high}
       actual={actual}
     />
   );
@@ -168,7 +169,7 @@ function OutcomeCard({ experiment }: { experiment: Experiment }) {
           />
         )}
         <Stat
-          label="Marketing per customer"
+          label="Marketing spend per new customer"
           value={
             result.payingCustomers === 0
               ? "No customers"

@@ -43,6 +43,7 @@ export const limitsSchema: z.ZodType<BusinessLimits> = z.object({
   budgetCents: cents,
   capacityNewCustomers: count,
   lossLimitCents: cents,
+  rankingMonths: z.union([z.literal(1), z.literal(3)]).optional(),
 });
 
 export const businessSchema = z.object({
@@ -116,6 +117,11 @@ export const resultSchema = z.object({
   directCostsCents: cents,
   attribution: attributionSchema.nullable(),
   notes: z.string().max(500),
+  /**
+   * For a test finished before its 30 days: true when the owner confirmed no
+   * more customers could come from it. Missing in results saved before it existed.
+   */
+  endedEarlyConfirmed: z.boolean().nullable().default(null),
 });
 
 export const experimentSchema = z.object({

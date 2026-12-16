@@ -17,7 +17,12 @@ import { useWorkspace } from "@/components/workspace/workspace-context";
 import type { Candidate, Evaluation, RankedCandidate } from "@/lib/engine";
 import { formatCents, plural } from "@/lib/format";
 import { newId, newPromoCode } from "@/lib/id";
-import { CHANNEL_LABEL, exclusionText } from "@/lib/labels";
+import {
+  CHANNEL_LABEL,
+  exclusionText,
+  periodAdjective,
+  periodText,
+} from "@/lib/labels";
 import {
   activeExperiment,
   candidateErrors,
@@ -31,9 +36,9 @@ import { WhatIfPanel } from "./what-if-panel";
 import { Projections, ShortTermDetails } from "./evaluation-details";
 
 /** The longest projection that makes money in the likely case, if any does. */
-function laterProfit({ projections }: Evaluation) {
+function laterProfit({ projections, rankingMonths = 1 }: Evaluation) {
   return projections.findLast(
-    ({ months, netCents }) => months > 1 && (netCents.base ?? 0) > 0,
+    ({ months, netCents }) => months > rankingMonths && (netCents.base ?? 0) > 0,
   );
 }
 
@@ -52,7 +57,8 @@ function SavePlanButton({
 }) {
   const { dispatch, basePath } = useWorkspace();
   const router = useRouter();
-  const { scenarios, zeroCustomerExposureCents } = item.evaluation;
+  const { scenarios, zeroCustomerExposureCents, rankingMonths } =
+    item.evaluation;
 
   function save() {
     const experimentId = newId();
@@ -89,7 +95,8 @@ function SavePlanButton({
       title="Plan a test that isn't expected to pay off?"
       message={
         <p>
-          In the likely case, {name} ends the first 30 days at{" "}
+          In the likely case, {name} ends the first {periodText(rankingMonths)}{" "}
+          at{" "}
           {formatCents(scenarios.base.netCents)}. If nobody signs up, you lose{" "}
           {formatCents(zeroCustomerExposureCents)}. Only go ahead if learning
           from the result is worth that to you.
@@ -138,6 +145,8 @@ export function RecommendationView({
 
   const { result, limits, economics } = comparison;
   const { decision, ranked, excluded } = result;
+  const period = periodText(result.config.rankingHorizonMonths);
+  const periodNote = `${periodAdjective(result.config.rankingHorizonMonths)} estimate`;
   const areaName = ({ neighborhoodId }: Candidate) =>
     state.neighborhoods.find(({ id }) => id === neighborhoodId)?.name ??
     "Unknown area";
@@ -180,8 +189,8 @@ export function RecommendationView({
         </h2>
         <p className="mt-1 max-w-prose text-muted">
           {ranked.length > 1
-            ? `It has the best likely result over 30 days of the ${ranked.length} tests within your limits.`
-            : "It's the only test within your limits, and it's expected to make money over 30 days."}
+            ? `It has the best likely result over ${period} of the ${ranked.length} tests within your limits.`
+            : `It's the only test within your limits, and it's expected to make money over ${period}.`}
         </p>
         <dl className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
           <Stat
@@ -191,12 +200,12 @@ export function RecommendationView({
           <Stat
             label="Likely net"
             value={formatCents(evaluation.scenarios.base.netCents)}
-            note="30-day estimate"
+            note={periodNote}
           />
           <Stat
             label="Low case"
             value={formatCents(evaluation.scenarios.low.netCents)}
-            note="30-day estimate"
+            note={periodNote}
           />
           <Stat
             label="If nobody signs up"
@@ -229,9 +238,9 @@ export function RecommendationView({
           {reason === "none_eligible" &&
             "None of these tests fits your budget and limits. The reasons are below."}
           {reason === "customers_unprofitable" &&
-            "Each new customer costs you more to serve than they pay in the first 30 days, so more customers would mean bigger losses. Check your prices and direct costs first."}
+            `Each new customer costs you more to serve than they pay in the first ${period}, so more customers would mean bigger losses. Check your prices and direct costs first.`}
           {reason === "none_profitable" &&
-            "In the likely case, none of them makes its money back within 30 days."}
+            `In the likely case, none of them makes its money back within ${period}.`}
         </p>
         {slowPayoff && slowPayoffTotal && (
           <p className="mt-4 max-w-prose">
@@ -239,7 +248,7 @@ export function RecommendationView({
             {titleOf(slowPayoff.candidate)} is estimated at{" "}
             {formatCents(slowPayoffTotal.netCents.base)} after{" "}
             {plural(slowPayoffTotal.months, "month")}, if customers stay as long
-            as you expect. We rank on 30 days to stay cautious.
+            as you expect. We rank on {period} to stay cautious.
           </p>
         )}
         {evidence && (
@@ -247,7 +256,7 @@ export function RecommendationView({
             <strong>If you want to learn something anyway,</strong>{" "}
             {titleOf(evidence.candidate)} is the cheapest way, at{" "}
             {formatCents(evidence.evaluation.totalCostCents)} in total. It
-            isn&apos;t expected to make money in 30 days.
+            isn&apos;t expected to make money in {period}.
           </p>
         )}
         <div className="mt-6">{editButton}</div>
@@ -313,7 +322,7 @@ export function RecommendationView({
             </SectionTitle>
             <Card as="div">
               <p className="mb-3 text-muted">
-                Estimated result over the first 30 days, after costs.
+                Estimated result over the first {period}, after costs.
               </p>
               <RankedBars
                 items={ranked}
@@ -378,12 +387,12 @@ export function RecommendationView({
           <Card labelledBy="excluded-title">
             <SectionTitle id="excluded-title">Left out</SectionTitle>
             <ul className="mt-2 divide-y divide-line">
-              {excluded.map(({ candidate, reasons }) => (
+              {excluded.map(({ candidate, reasons, evaluation }) => (
                 <li key={candidate.id} className="py-3">
                   <p className="font-medium">{titleOf(candidate)}</p>
                   {reasons.map((reason) => (
                     <p key={reason} className="text-muted">
-                      {exclusionText(reason, limits)}
+                      {exclusionText(reason, limits, evaluation)}
                     </p>
                   ))}
                 </li>
@@ -400,12 +409,13 @@ export function RecommendationView({
               used.
             </li>
             <li>
-              The ranking uses the first 30 days: the likely result first, then
-              the low case, then the lower spend.
+              The ranking uses the first {period}: the likely result first,
+              then the low case, then the lower spend.
             </li>
             <li>
-              The calculation rules (version {result.ruleVersion}) are still
-              being reviewed.
+              {result.ruleVersion === "1.0.0"
+                ? `The calculation rules (version ${result.ruleVersion}) were saved before a mentor reviewed them.`
+                : `The calculation rules (version ${result.ruleVersion}) include a mentor's review from December 2026.`}
             </li>
           </ul>
         </Card>

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/display";
 import type { RankedCandidate } from "@/lib/engine";
 import { formatCents, formatNumber, plural } from "@/lib/format";
-import { WARNING_TEXT } from "@/lib/labels";
+import { WARNING_TEXT, periodText } from "@/lib/labels";
 import { Money, paybackText } from "./evaluation-details";
 
 type Cell = { value: ReactNode; note?: ReactNode };
@@ -44,7 +44,7 @@ export function SideBySide({
       }),
     },
     {
-      label: "Likely net, 30 days",
+      label: `Likely net, ${periodText(items[0]?.evaluation.rankingMonths)}`,
       strong: true,
       cell: ({ evaluation }) => ({
         value: <Money cents={evaluation.scenarios.base.netCents} />,
@@ -79,7 +79,7 @@ export function SideBySide({
       }),
     },
     {
-      label: "Marketing per new customer",
+      label: "Marketing spend per new customer",
       cell: ({ evaluation }) => ({
         value: (
           <Money cents={evaluation.scenarios.base.cacCents} unknown="Unknown" />

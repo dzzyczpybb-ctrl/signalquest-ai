@@ -168,8 +168,14 @@ function findEvidenceOption(ranked: RankedCandidate[]): string | null {
  */
 export function rankCandidates(
   input: RankingInput,
-  config: EngineConfig = DEFAULT_CONFIG,
+  baseConfig: EngineConfig = DEFAULT_CONFIG,
 ): RankingResult {
+  // The owner's choice in Settings, when made, sets how many months count.
+  const { rankingMonths } = input.limits;
+  const config =
+    rankingMonths === undefined
+      ? baseConfig
+      : { ...baseConfig, rankingHorizonMonths: rankingMonths };
   const finish = (
     decision: Decision,
     ranked: RankedCandidate[] = [],

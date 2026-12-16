@@ -21,6 +21,7 @@ const result: ExperimentResult = {
   directCostsCents: null,
   attribution: null,
   notes: "",
+  endedEarlyConfirmed: null,
 };
 
 describe("changes from a browser", () => {

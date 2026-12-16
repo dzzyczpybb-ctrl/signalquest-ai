@@ -13,14 +13,22 @@ export interface WhatIf {
   /** Likely number of new customers. Low and high move with it. */
   likely: number;
   marketingSpendCents: number;
-  /** What a new customer is worth in the first 30 days, after direct costs. */
+  /** What a new customer is worth over the ranking period, after direct costs. */
   worthCents: number;
 }
 
-/** What a new customer is worth over the 30 days the ranking uses, in cents. */
-export function customerWorth(economics: BusinessEconomics): number | null {
+/**
+ * What a new customer is worth over the months the ranking uses (30 days
+ * unless the owner chose 3 months), in cents.
+ */
+export function customerWorth(
+  economics: BusinessEconomics,
+  months = 1,
+): number | null {
   const resolved = resolveEconomics(economics);
-  const worth = resolved.ok ? contributionOverMonths(resolved.value, 1) : null;
+  const worth = resolved.ok
+    ? contributionOverMonths(resolved.value, months)
+    : null;
   return worth === null ? null : Math.round(worth);
 }
 
@@ -50,16 +58,18 @@ export function changeCandidate(
 
 /**
  * Ranks the tests again with the numbers being tried out, using the same rules as
- * the real comparison. Only the 30-day results mean anything here.
+ * the real comparison. Only the ranking-period results mean anything here.
  */
 export function tryNumbers(comparison: Comparison, trial: WhatIf): RankingResult {
   const { worthCents, candidateId } = trial;
-  const isUsualWorth = worthCents === customerWorth(comparison.economics);
+  const isUsualWorth =
+    worthCents ===
+    customerWorth(comparison.economics, comparison.limits.rankingMonths);
   return rankCandidates({
     economics: isUsualWorth
       ? comparison.economics
       : {
-          // One sale with this contribution is worth the same in 30 days.
+          // One sale with this contribution is worth the same over any period.
           oneTime: {
             revenueCents: Math.max(worthCents, 0),
             directCostCents: Math.max(-worthCents, 0),

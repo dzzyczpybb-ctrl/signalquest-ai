@@ -27,6 +27,7 @@ import {
   plural,
   todayIso,
 } from "@/lib/format";
+import { periodText } from "@/lib/labels";
 import { coverageOf, type ZoneCoverage } from "@/lib/map/coverage";
 import { irvine } from "@/lib/map/irvine";
 import {
@@ -247,7 +248,8 @@ export function DashboardView() {
   const { state, basePath, dataNote } = useWorkspace();
   const router = useRouter();
   const { business } = state;
-  const worth = customerWorth(business.economics);
+  const months = business.limits.rankingMonths ?? 1;
+  const worth = customerWorth(business.economics, months);
   const isReady =
     resolveEconomics(business.economics).ok &&
     business.limits.budgetCents !== null;
@@ -380,7 +382,7 @@ export function DashboardView() {
           <Metric
             label="Value of a new customer"
             value={formatCents(worth)}
-            note="First 30 days, after direct costs"
+            note={`First ${periodText(months)}, after direct costs`}
           />
           <Metric
             label="Room for new customers"

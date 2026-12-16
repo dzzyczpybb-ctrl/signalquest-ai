@@ -38,6 +38,11 @@ export interface BusinessLimits {
   capacityNewCustomers: number | null;
   /** Optional. Compared with the worst modeled loss, including zero customers. */
   lossLimitCents: number | null;
+  /**
+   * Months of contribution the ranking counts: 1 (30 days, the default) or 3,
+   * for owners with recurring customers. Missing in data saved before it existed.
+   */
+  rankingMonths?: 1 | 3;
 }
 
 /** New paying customers. Estimates may be fractional. */

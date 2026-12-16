@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { exclusionText } from "../../lib/labels";
 import {
   DEFAULT_CONFIG,
   RULE_VERSION,
@@ -247,6 +248,26 @@ describe("exclusions", () => {
     expect(result.excluded[0].reasons).toEqual(["over_loss_limit"]);
   });
 
+  it("says which loss went over the limit, with both amounts", () => {
+    const nobody = rank([candidate()], { lossLimitCents: 4000 }).excluded[0];
+    expect(
+      exclusionText("over_loss_limit", { ...limits, lossLimitCents: 4000 }, nobody.evaluation),
+    ).toBe("If nobody signs up, you'd lose $50, more than your $40 limit.");
+
+    const growing = rank([candidate()], {
+      economics: {
+        ...oneTimeOnly,
+        oneTime: { revenueCents: 1000, directCostCents: 2000 },
+      },
+      lossLimitCents: 6000,
+    }).excluded[0];
+    expect(
+      exclusionText("over_loss_limit", { ...limits, lossLimitCents: 6000 }, growing.evaluation),
+    ).toBe(
+      "Each new customer costs more to serve than they pay, so you could lose up to $100, more than your $60 limit.",
+    );
+  });
+
   it("lists every reason that applies", () => {
     expect(
       reasonsFor(
@@ -449,6 +470,38 @@ describe("retention-adjusted ranking", () => {
 
   it("is off by default", () => {
     expect(DEFAULT_CONFIG.rankingHorizonMonths).toBe(1);
+    const result = rank([candidate()], { economics: recurringOnly });
+    expect(result.ranked[0].evaluation.rankingMonths).toBe(1);
+  });
+
+  it("follows the owner's choice of 3 months", () => {
+    const result = rank([candidate()], {
+      economics: recurringOnly,
+      rankingMonths: 3,
+    });
+    // 3 customers x $20 x 3 months - $50 = $130.
+    expect(result.ranked[0].evaluation.scenarios.base.netCents).toBe(13000);
+    expect(result.ranked[0].evaluation.rankingMonths).toBe(3);
+    expect(result.config.rankingHorizonMonths).toBe(3);
+  });
+
+  it("asks for retention when the owner picks 3 months without it", () => {
+    expect(
+      rank([candidate()], {
+        economics: withRetention(recurringOnly, null),
+        rankingMonths: 3,
+      }).decision,
+    ).toEqual({
+      kind: "incomplete",
+      issues: ["retention_needed_for_ranking"],
+    });
+  });
+
+  it("counts a one-time job once over 3 months too", () => {
+    const one = rank([candidate()]).ranked[0].evaluation.scenarios;
+    const three = rank([candidate()], { rankingMonths: 3 }).ranked[0]
+      .evaluation.scenarios;
+    expect(three).toEqual(one);
   });
 
   it("uses the longer horizon when switched on", () => {
