@@ -151,3 +151,16 @@ Limits: home counts are from 2020 and include apartments, which often don't have
 | `gemma3:1b` (already installed) | 806 MB, too small to write well. | No |
 
 Speed on this Mac (M1 Pro, 16 GB): about 15 to 20 seconds per explanation, including loading the model the first time. An online copy can't reach this Mac, so the helper stays off there until a paid provider is checked, approved and given a spending cap.
+
+### GitHub (private backup of the code): checked 2026-12-15, not yet approved
+
+| Question | Finding | Source |
+|---|---|---|
+| Cost | Free plan is $0 and includes unlimited private repositories with unlimited collaborators. No payment details needed. | [Pricing](https://github.com/pricing) |
+| Who can join | Must be 13 or older. One free account per person. No rule against business use of a free account was found in the terms (effective 2026-04-27). | [Terms](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) B.3, L.5 |
+| Who can see it | Only the owner and people they invite. GitHub staff look only for security, malware or abuse scans, support the owner asks for, or legal reasons. | Terms E.3 |
+| AI training | Private code isn't used for training unless it's given to an AI feature such as Copilot. Copilot users can turn off "Allow GitHub to use my data for AI model training" in Copilot settings. The page doesn't state the default, so it should be checked and set to Disabled. | Terms E.3, J.3; [Copilot settings](https://docs.github.com/en/copilot/how-tos/manage-your-account/manage-policies) |
+| Size | Files over 100 MiB are blocked; repositories should stay under 1 GB. This project's history is 5.3 MB and its largest file is 1.5 MB (the Irvine map). | [Large files](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github) |
+| Deleting | A deleted repository can be restored for 90 days. A closed account's code is deleted within 90 days, though copies may stay in encrypted backups. | [Restore](https://docs.github.com/en/repositories/creating-and-managing-repositories/restoring-a-deleted-repository), Terms M.2 |
+
+Before uploading: the history was scanned on 2026-12-14 and holds no keys; only `.env.example` (names, no values) was ever committed. The founder would create the account and sign in themselves. The `gh` sign-in tool isn't installed on this Mac; installing it is a download that needs a yes. `.env.local` is never uploaded (it's in `.gitignore`).
