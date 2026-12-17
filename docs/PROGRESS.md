@@ -23,9 +23,20 @@ After a yes:
 2. `npm run check:live -- https://...` with the real address. If anything fails, take the site down.
 3. The founder tries it with the code, then shares the link and code separately. The check uses up code tries, so wait 15 minutes first.
 
-**Waiting on the founder:** set the minimum password length to 10 in Supabase (Authentication, then Sign In / Providers, then Email). The app already checks this. Supabase's own setting is a second lock.
+**Waiting on the founder before going online** (from the safety check, see "Safety check before going online" in `DECISIONS.md`):
+- Turn on two-step sign-in for GitHub, Vercel and Supabase.
+- In Supabase, turn off new sign-ups (accounts for the mentor can be made with `npm run test:account`), and set the minimum password length to 10 (Authentication, then Sign In / Providers, then Email). The app already checks 10; Supabase's own setting is a second lock.
+- Make sure the preview access code is long and random, such as four random words.
 
 ## Phase 4: so far
+
+### Safety check and fixes (2026-12-16)
+- The founder asked for a deep check against being sued or hacked. Findings and sources are in `DECISIONS.md` ("Safety check before going online"). Not legal advice: a lawyer should look before any public launch.
+- Fixes on branch `safety-fixes`, **not merged yet**:
+  - The bin-flyer idea no longer suggests stickers (bins usually belong to the trash company) and says to check city and HOA rules and skip "No soliciting" homes. New tip: "Check local rules before going door to door".
+  - The referral and customer-post ideas say rewarded posts should mention the reward, and never to pay for good reviews. New tip: "Say when there's a reward", with two FTC sources.
+  - New page `/terms` (Terms and privacy): estimates, the owner decides, what is kept, who handles it, no tracking, how to delete, not for children. Linked from the public footer, sign-up and Settings. Change its date when it changes.
+- Checks: `npm test` 331 passed; `npm run test:e2e` 96 of 96 passed; lint and types clean; `/terms` looked at in light and dark, at 375 and 1280px, no sideways scroll; sign-up shows the terms line when signed out.
 
 ### First real test (2026-12-16)
 
@@ -248,12 +259,10 @@ Checks run: `npm run lint` pass, `npm run build` pass, `npm audit` 0 vulnerabili
 
 ## Open issues
 
-- **The trash-can demo uses placeholder figures.** Replace `lib/demo/trash-can.ts` and the label in `lib/demo/workspaces.ts` when the founder sends real ones.
 - **The project folder is synced by iCloud Drive**, which creates stray copies named like `file 2.ts` inside `node_modules` and `.next`. They break type checking. Deleting the copies fixes it; moving the project out of Documents prevents it.
 - The mentor answered on 2026-12-16 (see "Mentor review, 2026-12-16" in `DECISIONS.md`). Most rules were accepted. Five changes wait for the founder's yes: a 3-month ranking option, wider ranges when past tests differ, the average as "likely", opt-in for tests ended early, and clearer wording (why a test was left out; "Marketing spend per new customer"). C4 wasn't asked. C14 and T9 still need the founder's confirmation.
 - An unknown demo address shows the "can't find that page" screen but returns status 200, because the page streams. Harmless.
 
 ## Needed from the founder
 
-- Trash-can cleaning figures: prices and billing, direct cost per job, share of customers who are recurring, months they stay, marketing spend, capacity, and past campaigns with reach and results.
 - Phase 4: Vercel account and preview access code, after the provider check.
