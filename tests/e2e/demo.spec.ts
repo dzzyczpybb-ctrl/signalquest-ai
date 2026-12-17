@@ -21,7 +21,7 @@ test("a test can be set up one step at a time", async ({ inside }) => {
   await expect(
     inside.getByRole("heading", { name: /Where do you want to try it/ }),
   ).toBeFocused();
-  await expect(inside.getByRole("radio", { name: /Woodbridge/ })).toBeChecked();
+  await expect(inside.getByRole("radio", { name: /Northwood/ })).toBeChecked();
   await inside.getByRole("button", { name: "Next" }).click();
 
   await inside.getByLabel("How many homes?").fill("500");
@@ -29,16 +29,18 @@ test("a test can be set up one step at a time", async ({ inside }) => {
   await inside.getByRole("button", { name: "Next" }).click();
 
   await expect(inside.getByLabel("Most likely")).toHaveValue("2");
+  // At $68 a customer two would pay off, so the owner expects only one.
+  await inside.getByLabel("Most likely").fill("1");
   await inside.getByRole("button", { name: "Check my plan" }).click();
   await expect(
-    inside.getByRole("heading", { name: "Bin-day flyers in Woodbridge" }),
+    inside.getByRole("heading", { name: "Bin-day flyers in Northwood" }),
   ).toBeVisible();
   await expect(inside.getByText("Not expected to pay off in 30 days")).toBeVisible();
 
   await inside.getByRole("button", { name: "Save this plan anyway" }).click();
   await inside.getByRole("dialog").getByRole("button", { name: "Save it anyway" }).click();
   await expect(
-    inside.getByRole("heading", { level: 1, name: "Bin-day flyers in Woodbridge" }),
+    inside.getByRole("heading", { level: 1, name: "Bin-day flyers in Northwood" }),
   ).toBeVisible();
   await expect(inside.getByRole("heading", { name: "How to run it" })).toBeVisible();
   await inside.reload();
@@ -61,9 +63,9 @@ test("a test can be set up one step at a time", async ({ inside }) => {
   await expect(inside.getByRole("heading", { name: "How to run it" })).toBeHidden();
   await expect(inside.getByRole("navigation", { name: "Main" })).toHaveCount(0);
   await expect(sheet.getByText("Reach 500 homes.")).toBeVisible();
-  await expect(sheet.getByText(/^WOODB-[A-Z0-9]{3}$/)).toBeVisible();
+  await expect(sheet.getByText(/^NORTH-[A-Z0-9]{3}$/)).toBeVisible();
   await expect(sheet.getByText("Finish on day 30")).toBeVisible();
-  await expect(sheet.getByText(/placeholder assumptions, not results/)).toBeVisible();
+  await expect(sheet.getByText(/founder's former trash-can business.+no real results/)).toBeVisible();
   await expect(sheet.getByRole("row")).toHaveCount(31);
   const ink = await sheet
     .getByRole("heading", { level: 1 })
@@ -78,9 +80,8 @@ test("a day is logged with big buttons, and finishing takes three questions", as
   const demo = "/demo/trash-can-cleaning";
   await inside.goto(`${demo}/start`);
   await inside.getByRole("button", { name: "Plan it for me" }).click();
-  // Door hangers next to customers: $10 for 50 homes.
-  await inside.getByRole("button", { name: "Save this plan anyway" }).click();
-  await inside.getByRole("dialog").getByRole("button", { name: "Save it anyway" }).click();
+  // Bin-day flyers in Northwood: $40 for 200 homes, likely to pay off.
+  await inside.getByRole("button", { name: "Save this plan", exact: true }).click();
   await inside.getByRole("button", { name: "Start test", exact: true }).click();
   await inside.getByRole("link", { name: "Log results" }).last().click();
 
@@ -96,8 +97,8 @@ test("a day is logged with big buttons, and finishing takes three questions", as
 
   await expect(inside.getByText("Your daily logs add up to 3.")).toBeVisible();
   await inside.getByText("They gave the promo code").click();
-  // $150 at the usual price, $45 to do the work, $10 of door hangers.
-  await expect(inside.getByText("You made $95 after costs")).toBeVisible();
+  // $210 at the usual $70, $6 to do the work, $40 of flyers.
+  await expect(inside.getByText("You made $164 after costs")).toBeVisible();
   // Started today, so it ends early: it won't finish until this is answered.
   await inside.getByRole("button", { name: "Finish test" }).click();
   await expect(inside.getByText("Say whether more customers could still come.")).toBeVisible();
@@ -107,14 +108,14 @@ test("a day is logged with big buttons, and finishing takes three questions", as
   await inside.getByRole("dialog").getByRole("button", { name: "Finish test" }).click();
 
   await expect(
-    inside.getByRole("heading", { name: "You made $95 after costs" }),
+    inside.getByRole("heading", { name: "You made $164 after costs" }),
   ).toBeVisible();
   await expect(inside.getByText("It paid off")).toBeVisible();
   await inside.getByText("See all the numbers").click();
-  await expect(inside.getByText("$150", { exact: true })).toBeVisible();
+  await expect(inside.getByText("$210", { exact: true })).toBeVisible();
   await inside.goto(`${demo}/history`);
   await expect(
-    inside.getByRole("heading", { name: "So far, your tests made $95 after costs" }),
+    inside.getByRole("heading", { name: "So far, your tests made $164 after costs" }),
   ).toBeVisible();
 });
 
@@ -122,7 +123,7 @@ test("plan it for me fills in every step, and says why", async ({ inside }) => {
   await inside.goto("/demo/trash-can-cleaning/start");
   await inside.getByRole("button", { name: "Plan it for me" }).click();
   await expect(inside.getByText("We filled this in for you")).toBeVisible();
-  await expect(inside.getByText(/cheapest way to learn/)).toBeVisible();
+  await expect(inside.getByText("Likely to pay off")).toBeVisible();
   await inside.getByRole("button", { name: "Change where" }).click();
   await expect(inside.getByRole("radio", { checked: true })).toHaveCount(1);
 });
@@ -204,9 +205,8 @@ test("streets can be marked while logging a shift", async ({ inside }) => {
   const demo = "/demo/trash-can-cleaning";
   await inside.goto(`${demo}/lab`);
   await inside.getByRole("button", { name: /^Compare \d/ }).click();
-  // Flyers aren't expected to pay off here, so the app asks first.
-  await inside.getByRole("button", { name: /^Plan this test anyway: Flyers/ }).click();
-  await inside.getByRole("button", { name: "Plan it anyway" }).click();
+  // At $68 a customer flyers are expected to pay off, so no warning first.
+  await inside.getByRole("button", { name: /^Plan this test: Flyers/ }).click();
   // The tests run without AI, so the wording helper stays hidden.
   await expect(inside.getByRole("heading", { name: /^Wording for your/ })).toHaveCount(0);
   await inside.getByRole("button", { name: "Start test", exact: true }).click();
@@ -261,15 +261,16 @@ test("sliders try out numbers without changing the saved ones", async ({ inside 
   await inside.goto("/demo/trash-can-cleaning/lab");
   await inside.getByRole("button", { name: /^Compare \d/ }).click();
   const panel = inside.getByRole("region", { name: "Try different numbers" });
-  await expect(panel.getByText("$55", { exact: true })).toBeVisible();
-  // One fewer customer, each worth $35.
+  await expect(panel.getByText("$154", { exact: true })).toBeVisible();
+  // One fewer customer, each worth $68.
   await panel.getByRole("slider", { name: "New customers, likely" }).press("ArrowLeft");
-  await expect(panel.getByText("$20", { exact: true })).toBeVisible();
+  await expect(panel.getByText("$86", { exact: true })).toBeVisible();
   await panel.getByRole("slider", { name: "Marketing cost" }).press("End");
+  await panel.getByRole("slider", { name: "New customers, likely" }).press("Home");
   await expect(panel.getByText(/wouldn't recommend it|leave this test out/)).toBeVisible();
   await expectUsable(inside);
   await inside.reload();
-  await expect(panel.getByText("$55", { exact: true })).toBeVisible();
+  await expect(panel.getByText("$154", { exact: true })).toBeVisible();
 });
 
 test("compared tests sit side by side on one screen", async ({ inside }) => {
@@ -277,15 +278,15 @@ test("compared tests sit side by side on one screen", async ({ inside }) => {
   await inside.getByRole("button", { name: /^Compare \d/ }).click();
   const table = inside.getByRole("region", { name: "Side by side" }).getByRole("table");
   await expect(table.getByRole("columnheader")).toHaveText([
-    /^1\. Referrals in Woodbridge\s*Recommended$/,
+    /^1\. Referrals in Greenwood \(Tustin\)\s*Recommended$/,
     "2. Flyers in Northwood",
     "3. Digital ads in University Park",
   ]);
   const likely = table.getByRole("row", { name: /^Likely net, 30 days/ });
   await expect(likely.getByRole("cell")).toHaveText([
-    /^\$55/,
-    /^\$0/,
-    /^−\$30/,
+    /^\$154/,
+    /^\$66/,
+    /^\$36/,
   ]);
   // Every test can be planned straight from its column.
   await expect(table.getByRole("button", { name: /^Plan this test/ })).toHaveCount(3);

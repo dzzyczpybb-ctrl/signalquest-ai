@@ -119,7 +119,7 @@ describe("plan it for me", () => {
   });
 
   it("suggests the untested area with the most homes", () => {
-    expect(suggestArea(trashCanSeed)).toBe("zone-a"); // Woodbridge
+    expect(suggestArea(trashCanSeed)).toBe("zone-b"); // Northwood, not tiny Greenwood
     // Every open lawn-care area has been tested, so it takes the biggest.
     expect(suggestArea(lawnCareSeed)).toBe("maple-ridge");
     expect(suggestArea({ ...trashCanSeed, neighborhoods: [] })).toBe("");
@@ -159,11 +159,33 @@ describe("plan it for me", () => {
     )!;
     expect(best.idea.goodFirst).toBe(true);
     const { decision } = best.result;
-    // With cautious starting guesses nothing is expected to pay off in 30
-    // days, so it offers the cheapest way to learn, and says so.
-    expect(decision.kind).toBe("no_test");
-    if (decision.kind === "no_test")
-      expect(decision.evidenceOptionId).toBe(best.draft.id);
+    // At $68 a customer, one sign-up covers a cheap first test.
+    expect(decision.kind).toBe("test");
+    // Flyers and referral cards tie at +$28, so the one listed first wins,
+    // every time, whatever ids are made.
+    for (let i = 0; i < 5; i++)
+      expect(
+        bestStarter(trashCanSeed, IDEAS.filter(({ goodFirst }) => goodFirst), () =>
+          crypto.randomUUID(),
+        )!.idea.id,
+      ).toBe(best.idea.id);
+    expect(best.idea.id).toBe("bin-day-flyers");
+    // With a customer worth only $5, cautious guesses pay off nowhere, so it
+    // offers the cheapest way to learn, and says so.
+    const thin = {
+      ...trashCanSeed,
+      business: {
+        ...trashCanSeed.business,
+        economics: {
+          ...trashCanSeed.business.economics,
+          oneTime: { revenueCents: 1500, directCostCents: 1000 },
+        },
+      },
+    };
+    const cheap = bestStarter(thin, IDEAS.filter(({ goodFirst }) => goodFirst), nextId)!;
+    expect(cheap.result.decision.kind).toBe("no_test");
+    if (cheap.result.decision.kind === "no_test")
+      expect(cheap.result.decision.evidenceOptionId).toBe(cheap.draft.id);
     expect(bestStarter({ ...trashCanSeed, neighborhoods: [] }, IDEAS.slice(0, 3), nextId)).toBeNull();
   });
 });
@@ -177,7 +199,7 @@ describe("saving a plan set up step by step", () => {
       candidate: toCandidate(draft, flyers),
       ideaId: flyers.id,
       experimentId: "new-test",
-      promoCode: "WOODB-ACD",
+      promoCode: "NORTH-ACD",
       at,
     });
   };
@@ -189,8 +211,8 @@ describe("saving a plan set up step by step", () => {
       id: "new-test",
       channel: "flyer",
       status: "planned",
-      neighborhoodName: "Woodbridge",
-      promoCode: "WOODB-ACD",
+      neighborhoodName: "Northwood",
+      promoCode: "NORTH-ACD",
     });
     expect(experiment.forecast.idea).toBe("bin-day-flyers");
     expect(experiment.forecast.marketingSpendCents).toBe(4000);
@@ -217,7 +239,7 @@ describe("saving a plan set up step by step", () => {
       candidate: toCandidate(draft, flyers),
       ideaId: flyers.id,
       experimentId: "too-big",
-      promoCode: "WOODB-ACD",
+      promoCode: "NORTH-ACD",
       at,
     });
     expect(next).toBe(trashCanSeed);
@@ -230,7 +252,7 @@ describe("saving a plan set up step by step", () => {
       candidate: toCandidate(draft, flyers),
       ideaId: flyers.id,
       experimentId: "nowhere",
-      promoCode: "WOODB-ACD",
+      promoCode: "NORTH-ACD",
       at,
     });
     expect(next).toBe(trashCanSeed);

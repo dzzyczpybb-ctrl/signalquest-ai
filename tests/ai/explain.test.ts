@@ -20,8 +20,8 @@ const facts = explainFacts(result, business.limits, areaName);
 
 describe("the facts given to the AI", () => {
   it("come from the engine, with the recommendation and the downside", () => {
-    expect(facts.prompt).toContain('Recommendation: run "Referrals in Woodbridge".');
-    expect(facts.prompt).toContain("Likely result $55; low case −$15; high case $125.");
+    expect(facts.prompt).toContain('Recommendation: run "Referrals in Greenwood (Tustin)".');
+    expect(facts.prompt).toContain("Likely result $154; low case $18; high case $290.");
     expect(facts.prompt).toContain("If nobody signs up, the owner loses $50.");
     expect(facts.prompt).toContain('Test 3: "Digital ads in University Park".');
   });
@@ -31,7 +31,7 @@ describe("the number check", () => {
   it("accepts numbers exactly as given, in any common spelling", () => {
     expect(
       usesOnlyGivenNumbers(
-        "Referrals should make about $55 in 30 days, but you could lose −$15 or even $50.",
+        "Referrals should make about $154 in 30 days, or as little as $18, but you could lose $50.",
         facts.allowed,
       ),
     ).toBe(true);
@@ -59,13 +59,13 @@ describe("the number check", () => {
   it("throws away the whole explanation if any part fails", () => {
     expect(
       explanationIsFaithful(
-        { summary: "Referrals look best at $55.", points: ["You could make $999."] },
+        { summary: "Referrals look best at $154.", points: ["You could make $999."] },
         facts.allowed,
       ),
     ).toBe(false);
     expect(
       explanationIsFaithful(
-        { summary: "Referrals look best at $55.", points: ["If nobody signs up, you lose $50."] },
+        { summary: "Referrals look best at $154.", points: ["If nobody signs up, you lose $50."] },
         facts.allowed,
       ),
     ).toBe(true);

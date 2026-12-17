@@ -1,11 +1,13 @@
-import { irvine } from "@/lib/map/irvine";
+import { mapZones } from "@/lib/map/zones";
 import type { Workspace } from "@/lib/workspace/types";
 
 /**
- * Placeholder figures. The $35 contribution, $120 budget and first test come
- * from the illustrative dashboard in docs/reference; everything else is an
- * assumption. Replace them with the founder's real figures once provided, then
- * change the label in workspaces.ts. Do not present these as real results.
+ * Prices, costs and limits are the founder's, from their former trash-can business
+ * in Greenwood, Tustin (given on 2026-12-16): jobs ran $50 to $100, about $70 on
+ * average, with about $2 of direct cost each. The three possible tests and their
+ * customer guesses are assumptions, first taken from the illustrative dashboard in
+ * docs/reference. There are no real results: do not add any without the founder's
+ * own numbers.
  */
 export const trashCanSeed: Workspace = {
   version: 1,
@@ -16,24 +18,25 @@ export const trashCanSeed: Workspace = {
     zip: "",
     radiusMiles: null,
     economics: {
-      oneTime: { revenueCents: 5000, directCostCents: 1500 },
+      oneTime: { revenueCents: 7000, directCostCents: 200 },
       recurring: null,
       recurringShare: null,
     },
     limits: {
-      budgetCents: 12000,
-      capacityNewCustomers: 10,
-      lossLimitCents: null,
+      budgetCents: 10000,
+      capacityNewCustomers: 20,
+      lossLimitCents: 10000,
     },
   },
-  // Real neighborhoods and home counts, so the map has something to show. The demo
-  // starts with no tests, so it claims nothing about marketing there.
+  // Greenwood is where the founder worked. The two Irvine areas are only other
+  // places one could try. The demo starts with no tests, so it claims nothing
+  // about marketing in any of them.
   neighborhoods: [
-    ["zone-a", "Woodbridge"],
+    ["zone-a", "Greenwood (Tustin)"],
     ["zone-b", "Northwood"],
     ["zone-c", "University Park"],
   ].map(([id, name]) => {
-    const zone = irvine.zones.find((zone) => zone.name === name)!;
+    const zone = mapZones.find((zone) => zone.name === name)!;
     return {
       id,
       name,

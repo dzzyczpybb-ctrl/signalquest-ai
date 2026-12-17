@@ -19,9 +19,9 @@ export const demoWorkspaces: readonly DemoWorkspace[] = [
     title: "Trash-can cleaning",
     summary:
       "Start from scratch with three possible tests and no past results.",
-    dataLabel: "Placeholder data",
+    dataLabel: "Illustrative data",
     dataNote:
-      "These are placeholder assumptions, not results from a real business.",
+      "Prices, costs and limits are from the founder's former trash-can business in Greenwood, Tustin, where jobs ran $50 to $100. The customer guesses are assumptions, and there are no real results.",
     seed: trashCanSeed,
   },
   {

@@ -85,10 +85,10 @@ describe("the full journey", () => {
 
     expect(experiment).toMatchObject({
       status: "completed",
-      neighborhoodName: "Woodbridge",
+      neighborhoodName: "Greenwood (Tustin)",
       result: { status: "final" },
     });
-    expect(experiment.forecast.evaluation.scenarios.base.netCents).toBe(5500);
+    expect(experiment.forecast.evaluation.scenarios.base.netCents).toBe(15400);
     expect(evidenceFor(state, "referral").used).toEqual(["e1"]);
     expect(suggestionFor(state, trashCanSeed.candidates[0])?.status).toBe(
       "limited_evidence",
@@ -251,7 +251,9 @@ describe("demo data", () => {
         run(demo.seed, { type: "compare", at }).comparison?.result.decision
           .kind,
       ).toBe("test");
-      expect(demo.dataLabel).toMatch(/placeholder|simulated/i);
+      expect(demo.dataLabel).toMatch(/illustrative|simulated/i);
+      // Nothing in a demo may pass for a real result.
+      expect(demo.dataNote).toMatch(/no real results|all simulated/);
     },
   );
 

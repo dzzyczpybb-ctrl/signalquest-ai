@@ -77,8 +77,7 @@ for (const look of ["light", "dark"] as const) {
     await inside.goto(`${demo}/start`);
     await inside.getByRole("button", { name: "Plan it for me" }).click();
     await expectAccessible(inside);
-    await inside.getByRole("button", { name: "Save this plan anyway" }).click();
-    await inside.getByRole("dialog").getByRole("button", { name: "Save it anyway" }).click();
+    await inside.getByRole("button", { name: "Save this plan", exact: true }).click();
     await expect(inside.getByRole("button", { name: "Start test", exact: true })).toBeVisible();
     await expectAccessible(inside);
     await inside.getByRole("button", { name: "Start test", exact: true }).click();

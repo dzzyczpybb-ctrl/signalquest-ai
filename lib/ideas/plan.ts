@@ -214,9 +214,13 @@ export function bestStarter(
   newId: () => string,
 ): { draft: PlanDraft; idea: Idea; result: RankingResult } | null {
   if (!suggestArea(state)) return null;
-  const drafts = ideas.map((idea) => ({
+  // The engine breaks exact ties by id, so the new ids are handed out in sorted
+  // order. Equal results then always give the idea listed first, not a random
+  // one, and the ids stay the kind an account accepts.
+  const ids = ideas.map(() => newId()).sort();
+  const drafts = ideas.map((idea, index) => ({
     idea,
-    draft: planForMe(state, idea, newId()),
+    draft: planForMe(state, idea, ids[index]),
   }));
   if (drafts.length === 0) return null;
   const { economics, limits } = state.business;
