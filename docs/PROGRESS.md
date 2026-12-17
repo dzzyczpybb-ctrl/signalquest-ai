@@ -29,6 +29,8 @@ After a yes:
 
 ### First real test (2026-12-16)
 
+Update: the founder no longer runs the business. The figures in the test account ($70 average job, $2 direct cost, $100 budget, Greenwood in Tustin) are from their former business. No test was saved or started, and none should be, because no results would follow. Pending: whether to use these figures in the trash-can demo, labeled as the founder's former business.
+
 The founder works in Greenwood and Columbus Grove in Tustin. Branch `tustin-areas` adds Greenwood (Tustin) to the map (T46): outline, 251 homes in 2020, 15 streets to mark, findable in search. Columbus Grove is skipped (founder, 2026-12-16). Merged into `main` on 2026-12-16 at the founder's yes. Run order to rebuild the map: `build-irvine-map.py`, `build-tustin-areas.py`, `build-irvine-streets.py`, `build-irvine-blocks.py`. Known small issue, not yet fixed: a hydration warning on Start a test when a saved draft reopens on a later step (the step number differs between server and browser).
 
 Decision T45. The founder approved storing their own business's numbers in the free development database ("Yes, use an account") and chose to use the existing test account from `npm run test:account` (don't delete it with `--delete`) to run one real test: Settings with their real prices, "Plan it for me", print the plan, start it on the first day, log daily, finish after 30 days. Every automatic test makes and deletes only its own made-up account, so the real account is left alone.
