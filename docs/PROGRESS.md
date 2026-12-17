@@ -29,7 +29,7 @@ After a yes:
 
 ### First real test (2026-12-16)
 
-Decision T45. The founder approved storing their own business's numbers in the free development database ("Yes, use an account") and is signing up at localhost:3000 to run one real test: Settings with their real prices, "Plan it for me", print the plan, start it on the first day, log daily, finish after 30 days. Not yet tried by anyone: the confirmation email from a real sign-up (Supabase's built-in email sends only to project team members, 2 an hour). Every automatic test makes and deletes only its own made-up account, so the real account is left alone.
+Decision T45. The founder approved storing their own business's numbers in the free development database ("Yes, use an account") and chose to use the existing test account from `npm run test:account` (don't delete it with `--delete`) to run one real test: Settings with their real prices, "Plan it for me", print the plan, start it on the first day, log daily, finish after 30 days. Every automatic test makes and deletes only its own made-up account, so the real account is left alone.
 
 ### Printable test plan (2026-12-16)
 
