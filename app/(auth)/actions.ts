@@ -61,6 +61,12 @@ export async function signUp(
           ...typed,
           message: "We can't send email to that address yet. Try another one.",
         };
+      case "signup_disabled":
+        return {
+          ...typed,
+          message:
+            "New accounts aren't open yet. Ask the person who gave you the access code.",
+        };
       case "user_already_exists":
       case "email_exists":
         // Same answer as a new account, so nobody can look up who has one.
