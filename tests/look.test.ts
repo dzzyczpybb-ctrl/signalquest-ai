@@ -40,6 +40,11 @@ describe.each([
     },
   );
 
+  it("keeps scan codes dark on white, so phones can read them", () => {
+    expect(colors["code-paper"]).toBe("#ffffff");
+    expect(contrast(colors["code-ink"], colors["code-paper"])).toBeGreaterThanOrEqual(15);
+  });
+
   it("can be read on highlighted rows", () => {
     for (const name of ["ink", "muted", "signal"])
       expect(contrast(colors[name], colors["signal-soft"])).toBeGreaterThanOrEqual(4.5);

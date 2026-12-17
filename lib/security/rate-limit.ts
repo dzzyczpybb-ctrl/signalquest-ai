@@ -26,6 +26,10 @@ export const LIMITS = {
   "ai-wording": { tries: 20, seconds: HOUR },
   // Each one uses two of the monthly free searches.
   "ai-ideas": { tries: 6, seconds: HOUR },
+  // One phone scanning the same flyer again counts once in a while, and one
+  // address can't pump up many flyers' counts.
+  scan: { tries: 1, seconds: 6 * HOUR },
+  "scan-any": { tries: 30, seconds: HOUR },
 } as const;
 
 /**

@@ -53,6 +53,10 @@ const PATHS = [
   "/_next/static/%2e%2e/%2e%2e/map/irvine-zones.geojson",
   "/_next/static/..%2f..%2fmap/irvine-zones.geojson",
   "/_next/image?url=%2Fmap%2Firvine-zones.geojson&w=64&q=75",
+  "/c/too-short",
+  "/c/AAAAAAAAAAAAAAAAAAAAAA/scan",
+  "/c/sample/../../app",
+  "/c/AAAAAAAAAAAAAAAAAAAAAA/../../app",
 ];
 for (const path of PATHS) {
   const answer = await send(path);
@@ -72,6 +76,25 @@ for (const headers of [
 }
 const posted = await send("/login", { method: "POST", headers: { "next-action": "0" } });
 report(posted.status === 401, "Closed to app actions", `status ${posted.status}`);
+const sideDoor = await send("/c/AAAAAAAAAAAAAAAAAAAAAA", {
+  method: "POST",
+  headers: { "next-action": "0" },
+});
+report(sideDoor.status === 401, "Closed to app actions on scan pages", `status ${sideDoor.status}`);
+
+// Flyer scan codes open a small public page, and nothing more.
+const sample = await send("/c/sample");
+report(
+  sample.status === 200 && sample.text.includes("Sample page") && !sample.text.includes("Woodbridge"),
+  "The sample scan page opens",
+  `status ${sample.status}`,
+);
+const unknown = await send("/c/AAAAAAAAAAAAAAAAAAAAAA");
+report(
+  unknown.text.includes("find that page") && !unknown.text.includes("Woodbridge"),
+  "An unknown scan code shows nothing",
+  `status ${unknown.status}`,
+);
 
 const page = await send("/preview-access");
 report(page.status === 200, "The access code page opens", `status ${page.status}`);

@@ -7,11 +7,19 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { applyChange, latestWorkspace } from "@/app/app/actions";
+import {
+  applyChange,
+  latestWorkspace,
+  loadFlyer,
+  setFlyerContact,
+} from "@/app/app/actions";
 import { AppShell } from "@/components/shell/app-shell";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/display";
-import { WorkspaceContext } from "@/components/workspace/workspace-context";
+import {
+  WorkspaceContext,
+  type ScanSource,
+} from "@/components/workspace/workspace-context";
 import {
   createAccountStore,
   type AccountSnapshot,
@@ -81,6 +89,13 @@ function SaveProblem({
   return null;
 }
 
+/** Flyers' scan codes live in the database, read and written as the owner. */
+const accountScans: ScanSource = {
+  isSimulated: false,
+  load: loadFlyer,
+  saveContact: setFlyerContact,
+};
+
 /** Runs the shared screens on a signed-in owner's saved data. */
 export function AccountWorkspaceProvider({
   initial,
@@ -128,6 +143,7 @@ export function AccountWorkspaceProvider({
       dispatch: store.dispatch,
       isSaved: !hasUnsaved && problem === null,
       basePath: BASE_PATH,
+      scans: accountScans,
     }),
     [workspace, store, hasUnsaved, problem],
   );

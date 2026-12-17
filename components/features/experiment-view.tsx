@@ -1,7 +1,11 @@
 "use client";
 
 import { Printer, TrendingDown, TrendingUp } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
+import { FlyerCard } from "@/components/scans/flyer-card";
+import { FlyerSheet } from "@/components/scans/flyer-sheet";
+import { useFlyer } from "@/components/scans/use-flyer";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import {
@@ -25,6 +29,7 @@ import {
   todayIso,
 } from "@/lib/format";
 import { ATTRIBUTION_LABEL, EXPOSURE_LABEL } from "@/lib/labels";
+import { totalScans } from "@/lib/scans/shared";
 import { MEASUREMENT_DAYS, daysRun, retentionOf } from "@/lib/workspace/selectors";
 import type { Experiment } from "@/lib/workspace/types";
 import { AiWording } from "./ai-wording";
@@ -120,7 +125,14 @@ function RunningCard({ experiment }: { experiment: Experiment }) {
   );
 }
 
-function OutcomeCard({ experiment }: { experiment: Experiment }) {
+function OutcomeCard({
+  experiment,
+  scans,
+}: {
+  experiment: Experiment;
+  /** Scans of the flyer's code, when it had one. */
+  scans: { total: number; isSimulated: boolean } | null;
+}) {
   const { result, forecast, channel } = experiment;
   if (!result) return null;
   const { actual, comparison } = netOutcome(experiment);
@@ -167,6 +179,13 @@ function OutcomeCard({ experiment }: { experiment: Experiment }) {
             label={EXPOSURE_LABEL[channel]}
             value={formatNumber(result.exposure)}
             note={`Planned ${formatNumber(forecast.plannedExposure)}`}
+          />
+        )}
+        {scans && (
+          <Stat
+            label="Flyer code scans"
+            value={formatNumber(scans.total)}
+            note={scans.isSimulated ? "Made up, in this demo" : "Not customers"}
           />
         )}
         <Stat
@@ -248,8 +267,23 @@ export function ExperimentView({
   /** True when an AI is set up to write wording for the test. */
   canWrite?: boolean;
 }) {
-  const { state, basePath } = useWorkspace();
+  const { state, basePath, scans } = useWorkspace();
   const experiment = state.experiments.find((item) => item.id === id);
+  const hasFlyer =
+    experiment !== undefined &&
+    experiment.channel !== "digital_ad" &&
+    experiment.status !== "cancelled";
+  const flyer = useFlyer(id, false, hasFlyer);
+  const [sheet, setSheet] = useState<"plan" | "flyer">("plan");
+  useEffect(() => {
+    const back = () => setSheet("plan");
+    window.addEventListener("afterprint", back);
+    return () => window.removeEventListener("afterprint", back);
+  }, []);
+  const print = (next: "plan" | "flyer") => {
+    flushSync(() => setSheet(next));
+    window.print();
+  };
 
   if (!experiment)
     return (
@@ -270,16 +304,22 @@ export function ExperimentView({
   const days = daysRun(startDate, endDate);
   const idea = findIdea(forecast.idea);
   const isLive = status === "planned" || status === "running";
+  const link = flyer.state.status === "ready" ? flyer.state.link : null;
 
   return (
     <>
-      {isLive && <PlanSheet experiment={experiment} idea={idea} />}
+      {isLive &&
+        (sheet === "flyer" && link ? (
+          <FlyerSheet experiment={experiment} business={state.business} link={link} />
+        ) : (
+          <PlanSheet experiment={experiment} idea={idea} />
+        ))}
       <div className={isLive ? "print:hidden" : undefined}>
         <PageHeader
           title={experimentTitle(experiment)}
           action={
             isLive && (
-              <Button variant="secondary" onClick={() => window.print()}>
+              <Button variant="secondary" onClick={() => print("plan")}>
                 <Printer aria-hidden className="size-4" />
                 Print this plan
               </Button>
@@ -308,7 +348,14 @@ export function ExperimentView({
                   missed customers who signed up later.
                 </Alert>
               )}
-              <OutcomeCard experiment={experiment} />
+              <OutcomeCard
+                experiment={experiment}
+                scans={
+                  link && scans
+                    ? { total: totalScans(link.days), isSimulated: scans.isSimulated }
+                    : null
+                }
+              />
             </>
           )}
           {status === "cancelled" && (
@@ -326,6 +373,15 @@ export function ExperimentView({
                 ))}
               </ol>
             </Card>
+          )}
+
+          {isLive && hasFlyer && (
+            <FlyerCard
+              experiment={experiment}
+              state={flyer.state}
+              onChange={flyer.replace}
+              onPrint={() => print("flyer")}
+            />
           )}
 
           {canWrite && (status === "planned" || status === "running") && (

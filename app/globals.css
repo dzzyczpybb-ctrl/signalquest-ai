@@ -14,6 +14,9 @@
   --color-covered: #12309f;
   /* Darkens the sides of 3D blocks. */
   --color-shade: #22325c;
+  /* Scan codes: dark squares on white in both looks, or phones can't read them. */
+  --color-code-paper: #ffffff;
+  --color-code-ink: #10131a;
 
   /* Accents are for icons and borders. Use the -text variants for words. */
   --color-gold: #d9a441;
@@ -77,6 +80,8 @@
     --color-gain: #5fcf9d;
     --color-covered: #d6e0ff;
     --color-shade: #05070c;
+    --color-code-paper: #ffffff;
+    --color-code-ink: #10131a;
     --color-gold: #b98a35;
     --color-danger: #c9674d;
     --color-warning-text: #e9bd6b;

@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
@@ -390,6 +390,133 @@ describe("links between businesses", () => {
       expect(error).not.toBeNull();
     }
     expect((await read(a.db, a.businessId)).experiments[0].status).toBe("running");
+  });
+});
+
+describe("flyer scan codes", () => {
+  const token = () => randomBytes(16).toString("base64url");
+  const aToken = token();
+  const bToken = token();
+
+  beforeAll(async () => {
+    await must(
+      a.db.from("scan_links").insert({
+        experiment_id: a.experimentId,
+        business_id: a.businessId,
+        token: aToken,
+        contact: "Call 555-0100",
+      }),
+    );
+    await must(
+      b.db.from("scan_links").insert({
+        experiment_id: b.experimentId,
+        business_id: b.businessId,
+        token: bToken,
+      }),
+    );
+  });
+
+  it("won't make a code for another owner's test", async () => {
+    for (const business_id of [a.businessId, b.businessId]) {
+      const { error } = await b.db.from("scan_links").insert({
+        experiment_id: a.experimentId,
+        business_id,
+        token: token(),
+      });
+      expect(error).not.toBeNull();
+    }
+  });
+
+  it("lets each owner see only their own codes and counts", async () => {
+    const links = await must(b.db.from("scan_links").select("token"));
+    expect(links).toEqual([{ token: bToken }]);
+    const { data: days } = await b.db
+      .from("scan_days")
+      .select("*")
+      .eq("experiment_id", a.experimentId);
+    expect(days).toEqual([]);
+    for (const table of ["scan_links", "scan_days"] as const) {
+      const { error } = await visitor.from(table).select("*");
+      expect(error?.code).toBe(DENIED);
+    }
+  });
+
+  it("lets an owner change only the contact line", async () => {
+    for (const change of [{ token: token() }, { business_id: b.businessId }]) {
+      const { error } = await a.db
+        .from("scan_links")
+        .update(change)
+        .eq("experiment_id", a.experimentId);
+      expect(error?.code).toBe(DENIED);
+    }
+    const { error: tooLong } = await a.db
+      .from("scan_links")
+      .update({ contact: "x".repeat(121) })
+      .eq("experiment_id", a.experimentId);
+    expect(tooLong).not.toBeNull();
+    const changed = await must(
+      b.db
+        .from("scan_links")
+        .update({ contact: "Not yours" })
+        .eq("experiment_id", a.experimentId)
+        .select("token"),
+    );
+    expect(changed).toEqual([]);
+    const { error: badToken } = await a.db
+      .from("scan_links")
+      .insert({ experiment_id: b.experimentId, business_id: a.businessId, token: "short" });
+    expect(badToken).not.toBeNull();
+  });
+
+  it("won't let owners or visitors type in their own counts", async () => {
+    for (const db of [a.db, visitor]) {
+      const { error } = await db
+        .from("scan_days")
+        .insert({ experiment_id: a.experimentId, day: TODAY, scans: 500 });
+      expect(error).not.toBeNull();
+    }
+  });
+
+  it("counts and shows scans only through the server", async () => {
+    for (const db of [a.db, b.db, visitor]) {
+      const count = await db.rpc("count_scan", { p_token: aToken, p_day: TODAY });
+      expect(count.error?.code).toBe(DENIED);
+      const page = await db.rpc("scan_page", { p_token: aToken });
+      expect(page.error?.code).toBe(DENIED);
+    }
+    expect(await must(admin.rpc("count_scan", { p_token: aToken, p_day: TODAY }))).toBe(true);
+    expect(await must(admin.rpc("count_scan", { p_token: aToken, p_day: TODAY }))).toBe(true);
+    expect(await must(admin.rpc("count_scan", { p_token: aToken, p_day: "2020-01-01" }))).toBe(
+      false,
+    );
+    expect(await must(admin.rpc("count_scan", { p_token: token(), p_day: TODAY }))).toBe(false);
+    const days = await must(a.db.from("scan_days").select("day, scans"));
+    expect(days).toEqual([{ day: TODAY, scans: 2 }]);
+    expect(await must(b.db.from("scan_days").select("scans"))).toEqual([]);
+  });
+
+  it("shows a scan page only the flyer's own details", async () => {
+    const page = (await must(admin.rpc("scan_page", { p_token: aToken }))) as Record<
+      string,
+      unknown
+    >;
+    const { promo_code } = (await must(
+      a.db.from("experiments").select("promo_code").eq("id", a.experimentId).single(),
+    ))!;
+    expect(Object.keys(page).sort()).toEqual(
+      [
+        "businessName",
+        "contact",
+        "cycle",
+        "oneTimeCents",
+        "promoCode",
+        "recurringCents",
+        "serviceType",
+        "status",
+      ].sort(),
+    );
+    expect(page).toMatchObject({ promoCode: promo_code, contact: "Call 555-0100", status: "running" });
+    expect(await must(admin.rpc("scan_page", { p_token: token() }))).toBeNull();
   });
 });
 

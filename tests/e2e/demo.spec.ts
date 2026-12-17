@@ -348,3 +348,33 @@ test("motion plays, and stops for people who ask for less", async ({ inside }) =
   await inside.emulateMedia({ reducedMotion: "reduce" });
   expect(await dotMotion()).toBe("none");
 });
+
+test("a demo flyer prints with its scan code, and its scans are made up", async ({
+  inside,
+}) => {
+  await inside.addInitScript(() => {
+    window.print = () => document.documentElement.setAttribute("data-printed", "");
+  });
+  await inside.goto("/demo/trash-can-cleaning/start");
+  await inside.getByRole("button", { name: "Plan it for me" }).click();
+  await inside.getByRole("button", { name: /^Save this plan/ }).click();
+  const anyway = inside.getByRole("dialog").getByRole("button", { name: "Save it anyway" });
+  if (await anyway.isVisible()) await anyway.click();
+  await inside.getByRole("button", { name: "Start test", exact: true }).click();
+  await inside.getByRole("button", { name: "Make the flyer" }).click();
+  await expect(inside.getByText("Simulated scans")).toBeVisible();
+  await inside.getByRole("button", { name: "Add a made-up scan" }).click();
+  await expect(inside.getByText("1 scan so far, all made up in this demo")).toBeVisible();
+  await inside.reload();
+  await expect(inside.getByText("1 scan so far, all made up in this demo")).toBeVisible();
+  const href = await inside.getByRole("link", { name: "See a sample scan page" }).getAttribute("href");
+  expect(new URL(href!).pathname).toBe("/c/sample");
+
+  await inside.getByRole("button", { name: "Print the flyer" }).click();
+  await expect(inside.locator("html")).toHaveAttribute("data-printed");
+  await inside.emulateMedia({ media: "print" });
+  const flyer = inside.getByRole("article", { name: "Printable flyer" });
+  await expect(flyer).toBeVisible();
+  await expect(flyer.getByRole("img", { name: /scan code/i })).toBeVisible();
+  await expect(flyer.getByText("Or mention this code when you book:")).toBeVisible();
+});

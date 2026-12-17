@@ -1,8 +1,10 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { isScanRequest } from "@/lib/scans/shared";
 
 /**
  * The private preview's access code. Everything except the page that asks for
- * the code stays closed until the browser holds a signed pass.
+ * the code, and flyers' public scan pages, stays closed until the browser holds
+ * a signed pass.
  */
 
 export const GATE_PATH = "/preview-access";
@@ -57,10 +59,14 @@ export function passIsValid(
   );
 }
 
-/** The only requests answered without a pass. */
+/**
+ * The only requests answered without a pass: the access code page, and the
+ * public page a flyer's scan code opens, which shows only what the flyer prints.
+ */
 export function isGateRequest(method: string, pathname: string): boolean {
   return (
     (pathname === GATE_PATH && (method === "GET" || method === "HEAD")) ||
-    (pathname === GATE_ENTER_PATH && method === "POST")
+    (pathname === GATE_ENTER_PATH && method === "POST") ||
+    isScanRequest(method, pathname)
   );
 }

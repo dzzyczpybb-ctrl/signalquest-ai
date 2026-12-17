@@ -1,6 +1,6 @@
 # Progress
 
-**Last updated:** 2026-12-16
+**Last updated:** 2026-12-17
 
 **Now:** Phase 4 is in progress. Everything so far is on `main`: the Irvine map, security work, new look, clickable streets, the step-by-step test setup and easier logging (simpler-app parts 1 and 2), the side-by-side comparison, the security audit, and the AI helper pieces 1 to 3 (plain-words explanation, flyer wording, ideas from the web; local model, on only with `npm run dev`; web search needs `TAVILY_API_KEY`). The founder merged `guided-setup` and then `ai-helper` into `main` on 2026-12-14, and `real-accounts-guided` on 2026-12-15, and `idea-lookup` on 2026-12-16. The founder merged `mentor-changes` (the mentor's changes, rules 1.1.0) and `print-plan` (a printable plan for each test) into `main` on 2026-12-16. Nothing is online. The code is backed up to a private GitHub repository (since 2026-12-15); after each commit, run `git push origin --all`.
 
@@ -11,7 +11,8 @@
 
 **Next step:** the founder picks one. Each needs a yes:
 - **The preview is online since 2026-12-16 (founder said "ok let go online"): https://signalquest-preview.vercel.app** (Vercel Hobby, from commit `f1530e4`; same `signalquest-dev` database). `npm run check:live` passed 28 of 28. Only the founder and the mentor get the code. What happened: the dry run listed 209 files with every `.env*` file left out. The first upload failed two live checks (wrong codes got a server error) because `NEXT_PUBLIC_SUPABASE_URL` in Vercel wasn't a valid address. Claude set it to the project's public address and copied the public key from `.env.local` through a pipe (never shown), then rebuilt with `vercel redeploy`. The gate stayed closed throughout. **How to upload (works since 2026-12-17):** a `vercel deploy` from this folder is blocked ("The commit author doesn't have access to this team"; Vercel's forums show matching emails don't reliably fix it). Upload a clean copy of the committed version instead, which has no git history: `git archive HEAD app components lib public next.config.ts package.json package-lock.json proxy.ts tsconfig.json vercel.json .vercelignore | tar -x -C <empty scratch folder>`, then from that folder `npx vercel deploy --dry --prod --project signalquest-preview --scope si-gnalquestai` (check: 209 files, no `.env*`), then the same without `--dry` and with `--yes`, then `npm run check:live -- https://signalquest-preview.vercel.app`. Never use `--approve-commit-author`, which may add a paid seat. Uploaded this way on 2026-12-17 (commit `816d891`, the Start a test fix): check:live 28 of 28. The first, broken upload still has its own long address; it can't let anyone in (wrong and right codes both error before checking), and it can be deleted in the Vercel dashboard. Functions run in `sfo1`, not the `cle1` in `vercel.json`.
-- Redesign step 2: a flyer studio. Step 3: drop routes and QR scan counts, which need database changes.
+- **Flyer with a scan code, built on branch `flyer-scans` (2026-12-17, T52), waiting for the founder's yes to merge and upload.** Its database tables are already in `signalquest-dev` (they change nothing for the live site until the new code is uploaded). After uploading, `npm run check:live` has new checks for the scan pages.
+- Redesign step 2: a flyer studio. Step 3: drop routes.
 
 Already done on Vercel (checked 2026-12-13, nothing uploaded):
 - Free Hobby account, team `si-gnalquestai`, empty project `signalquest-preview`. AI training is off.
@@ -31,6 +32,9 @@ After a yes:
 - Make sure the preview access code is long and random, such as four random words.
 
 ## Phase 4: so far
+
+### Flyer with a scan code (2026-12-17)
+- Live tests (flyers and referrals) get a "Flyer with a scan code" card: contact line, QR preview, scans so far, "Print the flyer". Scanning opens a small public page with the offer and adds 1 to that day's count; nobody's details are kept. Finished tests show "Flyer code scans" as "Not customers". Demos use a labeled sample page and made-up scans. Details in `DECISIONS.md` T52.
 
 ### Safety check and fixes (2026-12-16)
 - The founder asked for a deep check against being sued or hacked. Findings and sources are in `DECISIONS.md` ("Safety check before going online"). Not legal advice: a lawyer should look before any public launch.

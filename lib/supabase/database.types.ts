@@ -359,6 +359,66 @@ export type Database = {
           },
         ]
       }
+      scan_days: {
+        Row: {
+          day: string
+          experiment_id: string
+          scans: number
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          experiment_id: string
+          scans: number
+        }
+        Update: {
+          day?: string
+          experiment_id?: string
+          scans?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scan_days_experiment_id_fkey"
+            columns: ["experiment_id"]
+            isOneToOne: false
+            referencedRelation: "scan_links"
+            referencedColumns: ["experiment_id"]
+          },
+        ]
+      }
+      scan_links: {
+        Row: {
+          business_id: string
+          contact: string
+          created_at: string
+          experiment_id: string
+          token: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          contact?: string
+          created_at?: string
+          experiment_id: string
+          token: string
+        }
+        Update: {
+          business_id?: string
+          contact?: string
+          created_at?: string
+          experiment_id?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scan_links_experiment_id_business_id_fkey"
+            columns: ["experiment_id", "business_id"]
+            isOneToOne: false
+            referencedRelation: "experiments"
+            referencedColumns: ["id", "business_id"]
+          },
+        ]
+      }
       sharing_consent: {
         Row: {
           business_id: string
@@ -395,6 +455,8 @@ export type Database = {
         Args: { p_end_date: string; p_experiment_id: string; p_result: Json }
         Returns: undefined
       }
+      count_scan: { Args: { p_day: string; p_token: string }; Returns: boolean }
+      scan_page: { Args: { p_token: string }; Returns: Json }
       street_marks: {
         Args: { "": Database["public"]["Tables"]["businesses"]["Row"] }
         Returns: {

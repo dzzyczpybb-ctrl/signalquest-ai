@@ -180,3 +180,69 @@ test("a half-finished test reopens on its step, matching the server's page", asy
   await expect(current).toContainText("Area");
   expect(problems).toEqual([]);
 });
+
+test("a flyer's scan code opens its offer for anyone, and counts the scan", async ({
+  inside: page,
+  owner,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  await signIn(page, owner.email, owner.password);
+  await page.getByLabel("Business name").fill("Made-up Bin Cleaning");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page).toHaveURL(/\/app\/settings$/);
+  await page.getByLabel("I do one-time jobs").check();
+  await field(page, "Price for one job").fill("50");
+  await field(page, "Direct cost for one job").fill("15");
+  await field(page, "Marketing budget").fill("120");
+  await field(page, "New customers you can take on").fill("10");
+  await page.getByRole("button", { name: /^Save/ }).first().click();
+  await saved(page);
+  await page.goto("/app/neighborhoods");
+  await page.getByRole("checkbox", { name: "Woodbridge", exact: true }).check();
+  await expect(page.getByText("1 of 35")).toBeVisible();
+  await saved(page);
+
+  await page.goto("/app/start");
+  await page.getByRole("button", { name: "Plan it for me" }).click();
+  await page.getByRole("button", { name: /^Save this plan/ }).click();
+  const anyway = page.getByRole("dialog").getByRole("button", { name: "Save it anyway" });
+  if (await anyway.isVisible()) await anyway.click();
+  await expect(page.getByRole("heading", { name: "How to run it" })).toBeVisible();
+  await saved(page);
+
+  await page.getByRole("button", { name: "Make the flyer" }).click();
+  await expect(page.getByText("0 scans so far")).toBeVisible();
+  await field(page, "Contact line on the flyer").fill("Call 555-0100");
+  await page.getByRole("button", { name: "Save contact line" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+  await page.getByRole("button", { name: "Start test", exact: true }).click();
+  await saved(page);
+  const promo = (
+    await page.getByText(/^[A-Z]+-[A-Z0-9]+$/).first().textContent()
+  )!.trim();
+  const href = await page.getByRole("link", { name: "See the page a scan opens" }).getAttribute("href");
+  const scanPath = new URL(href!).pathname;
+  expect(scanPath).toMatch(/^\/c\/[A-Za-z0-9_-]{22}$/);
+
+  // A neighbor's phone: no access code, no account.
+  const phone = await browser.newContext({
+    extraHTTPHeaders: { "x-real-ip": `phone-${randomBytes(6).toString("hex")}` },
+  });
+  const neighbor = await phone.newPage();
+  const counted = neighbor.waitForResponse((response) => response.url().endsWith("/scan"));
+  await neighbor.goto(scanPath);
+  await expect(neighbor.getByRole("heading", { name: "Made-up Bin Cleaning" })).toBeVisible();
+  await expect(neighbor.getByText("One visit: $50")).toBeVisible();
+  await expect(neighbor.getByText(promo, { exact: true })).toBeVisible();
+  await expect(neighbor.getByText("Call 555-0100")).toBeVisible();
+  expect((await counted).status()).toBe(204);
+  // The same phone again doesn't count twice.
+  await neighbor.reload();
+  await expect(neighbor.getByText("Call 555-0100")).toBeVisible();
+  expect(await phone.cookies()).toEqual([]);
+  await phone.close();
+
+  await page.reload();
+  await expect(page.getByText("1 scan so far")).toBeVisible();
+});

@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 };
 
 /** Change this date whenever the page changes. */
-const UPDATED = "December 16, 2026";
+const UPDATED = "December 17, 2026";
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -36,7 +36,8 @@ export default function Page() {
         <p className="mt-1 text-muted">Last updated {UPDATED}</p>
         <p className="mt-4">
           SignalQuest AI is a private preview in development, open only to
-          people given an access code. This page says what you can expect from
+          people given an access code, apart from the small pages that
+          flyers&apos; scan codes open. This page says what you can expect from
           it, what we keep about you, and how to remove it.
         </p>
       </header>
@@ -83,6 +84,7 @@ export default function Page() {
             "Your email address and password. The password is stored only in scrambled form by our sign-in provider. We never see it.",
             "What you enter about your business: its name, type, optional ZIP code and travel distance, prices, costs, budget and limits.",
             "Your areas and notes, your tests, what you log, your results, and the streets you mark as covered.",
+            "For each flyer scan code you make: the code, the contact line you type for it, and how many times it was scanned each day.",
             "Your answer to the sharing question. Nothing is shared today.",
           ]}
         />
@@ -90,6 +92,20 @@ export default function Page() {
           To stop people guessing passwords, we count sign-in tries using a
           scrambled form of your internet address, never the address itself,
           and clear the counts soon after.
+        </p>
+      </Part>
+
+      <Part title="Flyer scan codes">
+        <p>
+          If you print a flyer with a scan code, anyone who scans it can open a
+          small public page. It shows only what the flyer prints: your business
+          name, prices, the test&apos;s promo code and your contact line.
+        </p>
+        <p>
+          We count scans per day and never record who scanned: no names,
+          addresses, devices or cookies. To stop one phone counting again and
+          again, we keep a scrambled form of its internet address for a few
+          hours, never the address itself. Scans count only while the test runs.
         </p>
       </Part>
 

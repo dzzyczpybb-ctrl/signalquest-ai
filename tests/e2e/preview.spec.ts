@@ -22,10 +22,17 @@ const PATHS = [
   "/icon.svg",
   "/_next/image?url=%2Ficon.svg&w=64&q=75",
   "/no-such-page",
+  "/c",
+  "/c/too-short",
+  "/c/AAAAAAAAAAAAAAAAAAAAAA/scan",
+  "/c/AAAAAAAAAAAAAAAAAAAAAA/more",
+  "/c/sample/scan",
 ];
 
 /** Addresses that try to look like a built file. Browsers tidy these up. */
 const DISGUISED = [
+  "/c/",
+  "/c/sample/../../app",
   "//demo/trash-can-cleaning/neighborhoods",
   "/_next/static/../../demo/trash-can-cleaning/neighborhoods",
   "/_next/static/%2e%2e/%2e%2e/map/irvine-zones.geojson",
@@ -59,6 +66,29 @@ test("stays closed without the code", async ({ request }) => {
     expect([307, 308, 400, 404], path).toContain(status);
     expect(body, path).not.toContain("Woodbridge");
   }
+});
+
+test("opens only flyer scan pages without the code", async ({ request }) => {
+  const sample = await request.get("/c/sample", { maxRedirects: 0 });
+  expect(sample.status()).toBe(200);
+  expect(await sample.text()).toContain("Sample page");
+
+  const unknown = await request.get("/c/AAAAAAAAAAAAAAAAAAAAAA", { maxRedirects: 0 });
+  expect(await unknown.text()).toContain("find that page");
+  expect(unknown.headers()["x-robots-tag"]).toContain("noindex");
+
+  // Counting answers the same whether or not the code exists.
+  const count = await request.post("/c/AAAAAAAAAAAAAAAAAAAAAA/scan", {
+    data: { day: new Date().toISOString().slice(0, 10) },
+    maxRedirects: 0,
+  });
+  expect(count.status()).toBe(204);
+  const fromElsewhere = await request.post("/c/AAAAAAAAAAAAAAAAAAAAAA/scan", {
+    data: { day: "2026-01-01" },
+    headers: { origin: "https://example.com" },
+    maxRedirects: 0,
+  });
+  expect(fromElsewhere.status()).toBe(403);
 });
 
 test("can't be tricked into opening", async ({ request }) => {

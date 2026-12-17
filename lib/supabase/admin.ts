@@ -11,7 +11,8 @@ export function secretKey() {
   return secret;
 }
 
-// The secret key does only the two jobs below. It can't read business data.
+// The secret key does only the jobs below. It can't read business data, except
+// the few flyer details a scan page shows, through one locked-down function.
 const adminClient = () =>
   createClient<Database>(supabaseConfig().url, secretKey(), stateless);
 
@@ -30,6 +31,16 @@ export async function takeAttempt(key: string, limit: number, seconds: number) {
     p_limit: limit,
     p_seconds: seconds,
   });
+}
+
+/** What a scan code's public page shows, or null for an unknown code. */
+export async function readScanPage(token: string) {
+  return adminClient().rpc("scan_page", { p_token: token });
+}
+
+/** Adds one to a running test's scans for `day`. True if it counted. */
+export async function recordScan(token: string, day: string) {
+  return adminClient().rpc("count_scan", { p_token: token, p_day: day });
 }
 
 /** Checks a password without changing the current session. */

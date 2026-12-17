@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { flyerLink, saveFlyerContact } from "@/lib/dal/scans";
 import { getUser } from "@/lib/dal/session";
 import {
   createBusiness,
@@ -12,6 +13,7 @@ import {
 } from "@/lib/dal/workspace";
 import { isWithinLimit } from "@/lib/security/rate-limit";
 import { deleteUser, passwordIsCorrect } from "@/lib/supabase/admin";
+import { contactSchema, type FlyerLink } from "@/lib/scans/shared";
 import { changeSchema, type ChangeOutcome } from "@/lib/workspace/changes";
 import type { Workspace } from "@/lib/workspace/types";
 
@@ -47,6 +49,28 @@ export async function applyChange(input: unknown): Promise<ChangeOutcome> {
 /** The latest stored data, for a page that has been open a while. */
 export async function latestWorkspace(): Promise<Workspace | null> {
   return loadWorkspace();
+}
+
+/** A test's scan code and counts. `create` makes one for a live test. */
+export async function loadFlyer(
+  experimentId: unknown,
+  create: unknown,
+): Promise<FlyerLink | null> {
+  const id = z.uuid().safeParse(experimentId);
+  if (!id.success || typeof create !== "boolean") return null;
+  if (create) await checkSaveLimit();
+  return flyerLink(id.data, create);
+}
+
+export async function setFlyerContact(
+  experimentId: unknown,
+  contact: unknown,
+): Promise<boolean> {
+  const id = z.uuid().safeParse(experimentId);
+  const text = contactSchema.safeParse(contact);
+  if (!id.success || !text.success) return false;
+  await checkSaveLimit();
+  return saveFlyerContact(id.data, text.data);
 }
 
 export interface WelcomeState {

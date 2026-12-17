@@ -10,6 +10,7 @@ import {
 import { AppShell } from "@/components/shell/app-shell";
 import { Alert, PageSkeleton } from "@/components/ui/display";
 import { WorkspaceContext } from "@/components/workspace/workspace-context";
+import { createDemoScans } from "@/lib/demo/scans";
 import { createDemoStore, type DemoStore } from "@/lib/demo/store";
 import { findDemoWorkspace } from "@/lib/demo/workspaces";
 import { activeExperiment } from "@/lib/workspace/selectors";
@@ -35,6 +36,17 @@ function storeFor(slug: string): DemoStore {
     stores.set(slug, store);
   }
   return store;
+}
+
+const scanSources = new Map<string, ReturnType<typeof createDemoScans>>();
+
+function scansFor(slug: string) {
+  let scans = scanSources.get(slug);
+  if (!scans) {
+    scans = createDemoScans(slug, browserStorage(), window.location.origin);
+    scanSources.set(slug, scans);
+  }
+  return scans;
 }
 
 /** Runs a demo entirely in the visitor's browser. `slug` must be a known demo. */
@@ -64,7 +76,11 @@ export function DemoWorkspaceProvider({
         state: snapshot.workspace,
         dispatch: storeFor(slug).dispatch,
         isSaved: snapshot.saved,
-        reset: storeFor(slug).reset,
+        reset: () => {
+          storeFor(slug).reset();
+          scansFor(slug).clear();
+        },
+        scans: scansFor(slug),
         basePath,
         dataLabel: demo.dataLabel,
         dataNote: demo.dataNote,
