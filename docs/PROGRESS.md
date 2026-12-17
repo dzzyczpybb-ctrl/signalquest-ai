@@ -23,7 +23,9 @@ After a yes:
 2. `npm run check:live -- https://...` with the real address. If anything fails, take the site down.
 3. The founder tries it with the code, then shares the link and code separately. The check uses up code tries, so wait 15 minutes first.
 
-**Waiting on the founder before going online** (from the safety check, see "Safety check before going online" in `DECISIONS.md`):
+**Done by the founder on 2026-12-16** (checked where possible): two-step sign-in on GitHub, Vercel and Supabase (founder's word; not visible from here). Supabase sign-ups off and minimum password 10 (checked: `/auth/v1/settings` says sign-ups are off, and a 9-character password got `weak_password`). Access code confirmed long by the founder (unchanged since 2026-12-13; not readable from here). To let a new person in, make their account; to open to the public later, turn sign-ups back on.
+
+**Was waiting on the founder before going online** (from the safety check, see "Safety check before going online" in `DECISIONS.md`):
 - Turn on two-step sign-in for GitHub, Vercel and Supabase.
 - In Supabase, turn off new sign-ups (accounts for the mentor can be made with `npm run test:account`), and set the minimum password length to 10 (Authentication, then Sign In / Providers, then Email). The app already checks 10; Supabase's own setting is a second lock.
 - Make sure the preview access code is long and random, such as four random words.
