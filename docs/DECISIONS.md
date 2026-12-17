@@ -230,3 +230,5 @@ T49 (2026-12-16, Accepted): the founder approved the three app fixes from the sa
 
 T50 (2026-12-16, Accepted): with Supabase sign-ups off, the sign-up page now answers Supabase's `signup_disabled` with "New accounts aren't open yet. Ask the person who gave you the access code." instead of "try again". The founder asked for an account for the mentor: `npm run mentor:account` lets the founder type the email and a password in Terminal, hidden, so Claude never sees the password and nothing is written to a file. Tried with made-up accounts (made, signed in, refused a duplicate, deleted; the password stayed hidden in 3 of 3 tries) and removed them. The existing made-up test account stays for the founder.
 
+T51 (2026-12-16, Accepted): the founder approved going online. The private preview is at https://signalquest-preview.vercel.app (Vercel Hobby, non-commercial, gated by the access code; sign-ups off; two accounts: the founder's made-up test account and a made-up mentor account). Live security check 28 of 28 after fixing the Supabase address setting in Vercel. Future uploads need the git commit email added to the Vercel account first.
+
