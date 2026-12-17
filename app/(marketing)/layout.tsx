@@ -26,10 +26,18 @@ export default function MarketingLayout({ children }: LayoutProps<"/">) {
         {children}
       </main>
       <footer className="border-t border-line">
-        <p className="mx-auto max-w-6xl px-4 py-6 text-sm text-muted sm:px-6">
-          SignalQuest AI is in development. Forecasts are estimates based on what
-          you enter, not promises of new customers.
-        </p>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-4 text-sm text-muted sm:px-6">
+          <p>
+            SignalQuest AI is in development. Forecasts are estimates based on
+            what you enter, not promises of new customers.
+          </p>
+          <Link
+            href="/terms"
+            className="inline-flex min-h-11 items-center rounded-button underline underline-offset-4 hover:text-signal"
+          >
+            Terms and privacy
+          </Link>
+        </div>
       </footer>
     </>
   );

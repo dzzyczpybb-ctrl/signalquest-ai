@@ -18,7 +18,9 @@ export type SourceId =
   | "adwave"
   | "nextdoor"
   | "usc1725"
-  | "fdictcpa";
+  | "fdictcpa"
+  | "ftcendorse"
+  | "ftcreviews";
 
 export const SOURCES: Record<SourceId, { name: string; url: string }> = {
   serviceworks: {
@@ -48,6 +50,14 @@ export const SOURCES: Record<SourceId, { name: string; url: string }> = {
   fdictcpa: {
     name: "FDIC exam manual, Telephone Consumer Protection Act",
     url: "https://www.fdic.gov/consumer-compliance-examination-manual/viii-5-telephone-consumer-protection-act",
+  },
+  ftcendorse: {
+    name: "FTC, Endorsement Guides: what people are asking",
+    url: "https://www.ftc.gov/business-guidance/resources/ftcs-endorsement-guides-what-people-are-asking",
+  },
+  ftcreviews: {
+    name: "FTC, Consumer Reviews and Testimonials Rule: questions and answers",
+    url: "https://www.ftc.gov/business-guidance/resources/consumer-reviews-testimonials-rule-questions-answers",
   },
 };
 
@@ -162,11 +172,12 @@ export const IDEAS: readonly Idea[] = [
     group: "neighborhood",
     channel: "flyer",
     summary:
-      "Right after pickup, leave a flyer or sticker on each emptied bin, when people are thinking about their bins.",
+      "Right after pickup, leave a flyer on each emptied bin, when people are thinking about their bins.",
     steps: [
+      "Check your city's and HOA's rules for handing out flyers first.",
       "Find the area's trash pickup day.",
-      "Print flyers or stickers with your price and promo code.",
-      "Walk the streets after the truck passes and leave one on each bin.",
+      "Print flyers with your price and promo code. No stickers: the bins usually belong to the trash company.",
+      "Walk the streets after the truck passes and leave one on each bin. Skip homes with a \"No soliciting\" sign.",
       "Mark the streets you covered on the map.",
     ],
     measure:
@@ -316,13 +327,14 @@ export const IDEAS: readonly Idea[] = [
     steps: [
       "Choose a reward, such as $10 off for both.",
       "Hand a card with a promo code to each customer.",
+      "If customers post about you to earn the reward, ask them to say so in the post.",
       "Count how many cards you hand out.",
     ],
     measure: "Each card carries the promo code. Ask new customers for it.",
     unit: { one: "card", many: "cards" },
     effort: "low",
     goodFirst: true,
-    sources: ["cubecreative"],
+    sources: ["cubecreative", "ftcendorse"],
     starter: {
       kind: "reach",
       reach: {
@@ -396,13 +408,14 @@ export const IDEAS: readonly Idea[] = [
     steps: [
       "Pick customers who were pleased with your work.",
       "Ask them to post a recommendation, with before and after photos if they like.",
+      "Don't offer anything for a good review. If you give a thank-you, ask them to mention it.",
       "Count how many customers you ask.",
     ],
     measure: "Ask each new customer how they heard about you.",
     unit: { one: "customer asked", many: "customers asked" },
     effort: "low",
     goodFirst: false,
-    sources: ["nextdoor", "serviceworks"],
+    sources: ["nextdoor", "serviceworks", "ftcreviews"],
     starter: {
       kind: "reach",
       reach: {
@@ -576,6 +589,16 @@ export const FREE_TIPS: readonly {
     title: "Keep flyers out of mailboxes",
     text: "Federal law reserves mailboxes for mail with postage. Use bins, doors or hand delivery instead.",
     sources: ["usc1725"],
+  },
+  {
+    title: "Check local rules before going door to door",
+    text: "Many cities need a permit to sell door to door, limit the hours, or ban flyers at homes with a \"No soliciting\" sign. HOAs can have their own rules. Never stick anything on trash bins, which usually belong to the trash company. Our advice: ask your city first.",
+    sources: [],
+  },
+  {
+    title: "Say when there's a reward",
+    text: "If customers get a reward or a thank-you for recommending you, they should say so when they post. Never offer anything only for a good review.",
+    sources: ["ftcendorse", "ftcreviews"],
   },
   {
     title: "Don't send ads by text in bulk",

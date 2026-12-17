@@ -28,6 +28,10 @@ export default function Page() {
         }}
       />
       <p className="mt-4 text-muted">
+        By creating an account, you agree to the{" "}
+        <TextLink href="/terms">terms and privacy</TextLink>.
+      </p>
+      <p className="text-muted">
         Already have an account? <TextLink href="/login">Sign in</TextLink>
       </p>
     </>

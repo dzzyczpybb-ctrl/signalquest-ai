@@ -9,6 +9,7 @@ import { CheckboxField } from "@/components/ui/fields";
 import { DeleteAccount } from "./delete-account";
 import { loadFresh } from "./load-fresh";
 import { SignOutButton } from "./sign-out-button";
+import { TextLink } from "./text-link";
 
 function Sharing({ initial }: { initial: boolean }) {
   const [shares, setShares] = useState(initial);
@@ -29,7 +30,7 @@ function Sharing({ initial }: { initial: boolean }) {
         One day, results from similar businesses could improve everyone&apos;s
         estimates. That doesn&apos;t exist yet, and nothing is shared today.
         We&apos;d tell you exactly what&apos;s included, and ask again, before it
-        starts.
+        starts. <TextLink href="/terms">Read what we keep about you</TextLink>
       </p>
       <div className="mt-2">
         <CheckboxField
