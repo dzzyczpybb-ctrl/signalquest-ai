@@ -157,3 +157,26 @@ test("pages for accounts need a sign-in", async ({ inside: page }) => {
     await expect(page).toHaveURL(/\/login$/);
   }
 });
+
+test("a half-finished test reopens on its step, matching the server's page", async ({
+  inside: page,
+  owner,
+}) => {
+  const problems: string[] = [];
+  page.on("console", (message) => {
+    if (/hydrat|didn't match/i.test(message.text())) problems.push(message.text());
+  });
+  await signIn(page, owner.email, owner.password);
+  await page.getByLabel("Business name").fill("Made-up Bin Cleaning");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page).toHaveURL(/\/app\/settings$/);
+
+  await page.goto("/app/start");
+  await page.getByRole("button", { name: /^Door hangers next to your customers/ }).click();
+  const current = page.locator("[aria-current=step]");
+  await expect(current).toContainText("Area");
+
+  await page.reload();
+  await expect(current).toContainText("Area");
+  expect(problems).toEqual([]);
+});

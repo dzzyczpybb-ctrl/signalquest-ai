@@ -15,9 +15,12 @@ import { useRouter } from "next/navigation";
 import {
   addTransitionType,
   startTransition,
+  useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   ViewTransition,
   type ReactNode,
 } from "react";
@@ -96,27 +99,64 @@ const START: SetupState = {
   plannedBy: null,
 };
 
+// A half-finished setup lives in this tab's storage (and in memory, for when
+// private browsing refuses storage). React reads it the way it reads the look:
+// the server and the first draw see a fresh start, then the browser takes over,
+// so the two pages always match.
+const progressListeners = new Set<() => void>();
+const progressInMemory = new Map<string, string>();
+
+function subscribeProgress(listener: () => void) {
+  progressListeners.add(listener);
+  return () => void progressListeners.delete(listener);
+}
+
+function readStoredText(key: string): string | null {
+  const kept = progressInMemory.get(key);
+  if (kept !== undefined) return kept;
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function parseProgress(text: string | null): SetupState {
+  try {
+    const saved = JSON.parse(text ?? "null");
+    const isValid =
+      saved &&
+      STEPS.some(({ id }) => id === saved.step) &&
+      (saved.draft === null || findIdea(saved.draft?.ideaId));
+    return isValid ? { ...START, ...saved } : START;
+  } catch {
+    return START;
+  }
+}
+
 /** Keeps a half-finished setup while the owner looks at another page. */
 function useStoredProgress(key: string) {
-  const [progress, setProgress] = useState<SetupState>(() => {
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(key) ?? "null");
-      const isValid =
-        saved &&
-        STEPS.some(({ id }) => id === saved.step) &&
-        (saved.draft === null || findIdea(saved.draft?.ideaId));
-      return isValid ? { ...START, ...saved } : START;
-    } catch {
-      return START;
-    }
-  });
-  useEffect(() => {
-    try {
-      sessionStorage.setItem(key, JSON.stringify(progress));
-    } catch {
-      // Private browsing can refuse storage. The setup still works.
-    }
-  }, [key, progress]);
+  const text = useSyncExternalStore(
+    subscribeProgress,
+    () => readStoredText(key),
+    () => null,
+  );
+  const progress = useMemo(() => parseProgress(text), [text]);
+  const setProgress = useCallback(
+    (next: SetupState | ((current: SetupState) => SetupState)) => {
+      const value =
+        typeof next === "function" ? next(parseProgress(readStoredText(key))) : next;
+      const json = JSON.stringify(value);
+      progressInMemory.set(key, json);
+      try {
+        sessionStorage.setItem(key, json);
+      } catch {
+        // Private browsing can refuse storage. The setup still works.
+      }
+      progressListeners.forEach((listener) => listener());
+    },
+    [key],
+  );
   return [progress, setProgress] as const;
 }
 
