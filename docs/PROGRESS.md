@@ -27,6 +27,10 @@ After a yes:
 
 ## Phase 4: so far
 
+### First real test (2026-12-16)
+
+Decision T45. The founder approved storing their own business's numbers in the free development database ("Yes, use an account") and is signing up at localhost:3000 to run one real test: Settings with their real prices, "Plan it for me", print the plan, start it on the first day, log daily, finish after 30 days. Not yet tried by anyone: the confirmation email from a real sign-up (Supabase's built-in email sends only to project team members, 2 an hour). Every automatic test makes and deletes only its own made-up account, so the real account is left alone.
+
 ### Printable test plan (2026-12-16)
 
 Decision T44, merged into `main` with the founder's yes on 2026-12-16. "Print this plan" on a planned or running test prints one page with the steps, the promo code, the dates, the break-even goal and a 30-day tally. Checks: `npm test` 329 passed (2 new, for the dates), lint and types clean, `npm run test:e2e` 96 passed. A browser test plans a test, presses the button in dark mode, and checks that only the sheet prints, in light ink, with the promo code, the data label and 30 tally rows. Looked at by eye: the sheet fits one letter page; the button fits a 375px phone in dark mode with no sideways scroll.
