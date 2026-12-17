@@ -4,7 +4,7 @@ import { createDemoStore } from "@/lib/demo/store";
 import { trashCanSeed } from "@/lib/demo/trash-can";
 import { coverageOf } from "@/lib/map/coverage";
 import { fillFromLeft } from "@/lib/map/fill";
-import { irvine } from "@/lib/map/irvine";
+import { mapZones } from "@/lib/map/zones";
 import counts from "@/lib/map/irvine-streets.json";
 import { areaOfStreet, streetsIn, type StreetShapes } from "@/lib/map/streets";
 import { changeSchema } from "@/lib/workspace/changes";
@@ -24,9 +24,9 @@ const mark = (state: Workspace, marked: string[], date: string | null) =>
 describe("the street files", () => {
   it("cover every area, with the right counts and ids", () => {
     expect(Object.keys(counts).sort()).toEqual(
-      irvine.zones.map(({ id }) => id).sort(),
+      mapZones.map(({ id }) => id).sort(),
     );
-    expect(readdirSync("public/map/streets")).toHaveLength(irvine.zones.length);
+    expect(readdirSync("public/map/streets")).toHaveLength(mapZones.length);
     for (const [areaId, total] of Object.entries(counts)) {
       const { features } = streetsOf(areaId);
       expect(features, areaId).toHaveLength(total);
@@ -66,7 +66,7 @@ describe("marking streets", () => {
     const state = mark(trashCanSeed, ids, "2026-12-10");
     expect({ ...state, streets: [] }).toEqual(trashCanSeed);
     const plain = (workspace: Workspace) =>
-      coverageOf(workspace, irvine.zones).map((item) => ({
+      coverageOf(workspace, mapZones).map((item) => ({
         ...item,
         streets: null,
       }));

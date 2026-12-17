@@ -16,7 +16,3 @@ export const irvine = data as unknown as {
   bounds: MapZone["bounds"];
   zones: MapZone[];
 };
-
-const zoneIds = new Set(irvine.zones.map(({ id }) => id));
-
-export const isMapZone = (id: string): boolean => zoneIds.has(id);

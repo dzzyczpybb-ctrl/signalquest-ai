@@ -24,7 +24,7 @@ import { formatNumber, plural, todayIso } from "@/lib/format";
 import { newId } from "@/lib/id";
 import { COVERAGE_LABEL, STATUS_ON_MAP } from "@/lib/labels";
 import { chooseZone, coverageOf, type ZoneCoverage } from "@/lib/map/coverage";
-import { irvine } from "@/lib/map/irvine";
+import { mapPlace, mapZones } from "@/lib/map/zones";
 import { knownTotal } from "@/lib/workspace/selectors";
 import { StreetPanel } from "./street-panel";
 
@@ -110,7 +110,7 @@ function AreaFromLink({ onFind }: { onFind: (zoneId: string) => void }) {
   const path = usePathname();
   useEffect(() => {
     if (!id) return;
-    if (irvine.zones.some((zone) => zone.id === id)) onFind(id);
+    if (mapZones.some((zone) => zone.id === id)) onFind(id);
     // Cleared, so that searching for the same area again works.
     window.history.replaceState(null, "", path);
   }, [id, path, onFind]);
@@ -131,7 +131,7 @@ export function CoverageMap() {
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
 
-  const coverage = useMemo(() => coverageOf(state, irvine.zones), [state]);
+  const coverage = useMemo(() => coverageOf(state, mapZones), [state]);
   const selected = coverage.find(({ zone }) => zone.id === selectedId);
   const chosen = coverage.filter(({ isChosen }) => isChosen);
   const reached = knownTotal(coverage.map(({ homesReached }) => homesReached));
@@ -191,7 +191,7 @@ export function CoverageMap() {
         <Metric
           label="Areas chosen"
           value={`${chosen.length} of ${coverage.length}`}
-          note={irvine.city}
+          note={mapPlace}
         />
         <Metric
           label="Homes in them"
@@ -216,7 +216,7 @@ export function CoverageMap() {
           <SectionTitle id="map-title">
             {openArea
               ? `Streets in ${openArea.zone.name}`
-              : `Map of ${irvine.city}`}
+              : `Map of ${mapPlace}`}
           </SectionTitle>
         </div>
         <p className="mt-1 max-w-prose text-muted">
@@ -282,7 +282,7 @@ export function CoverageMap() {
             ) : (
               <>
                 <TextField
-                  label="Find an Irvine area"
+                  label="Find an area"
                   type="search"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}

@@ -3,6 +3,9 @@
     python3 -m venv /tmp/map && /tmp/map/bin/pip install shapely
     /tmp/map/bin/python scripts/build-irvine-map.py
 
+Then run build-tustin-areas.py, build-irvine-streets.py and build-irvine-blocks.py,
+because this replaces the files they add to.
+
 Boundaries and home counts: 2020 Census blocks (U.S. Census Bureau, public domain).
 Names, streets, parks and water: OpenStreetMap contributors (ODbL).
 

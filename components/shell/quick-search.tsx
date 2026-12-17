@@ -12,7 +12,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { experimentTitle } from "@/components/features/experiment-bits";
-import { irvine } from "@/lib/map/irvine";
+import { mapZones } from "@/lib/map/zones";
 import type { Workspace } from "@/lib/workspace/types";
 
 const MOST = 8;
@@ -47,7 +47,7 @@ function itemsFor(
       kind: "Test" as const,
       href: `${basePath}/experiments/${experiment.id}`,
     })),
-    ...irvine.zones.map(({ id, name }) => ({
+    ...mapZones.map(({ id, name }) => ({
       label: name,
       kind: "Area" as const,
       href: `${basePath}/neighborhoods?area=${id}`,

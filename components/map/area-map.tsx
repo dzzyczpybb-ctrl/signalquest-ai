@@ -12,6 +12,7 @@ import type { ZoneCoverage } from "@/lib/map/coverage";
 import type { StreetShapes } from "@/lib/map/streets";
 import { fillFromLeft } from "@/lib/map/fill";
 import { irvine } from "@/lib/map/irvine";
+import { mapZones } from "@/lib/map/zones";
 import {
   VIEWS,
   VIEW_LAYERS,
@@ -327,7 +328,7 @@ export function AreaMap({
         "visibility",
         isShownIn(layer, view) ? "visible" : "none",
       );
-    const zone = irvine.zones.find(({ id }) => id === areaId);
+    const zone = mapZones.find(({ id }) => id === areaId);
     if (zone) {
       const [w, s, e, n] = zone.bounds;
       map.fitBounds([w, s, e, n], { padding: 24, ...VIEWS.streets });
@@ -339,7 +340,7 @@ export function AreaMap({
   useEffect(() => {
     if (!map || !selectedId) return;
     setAreaState(map, selectedId, { selected: true });
-    const zone = irvine.zones.find(({ id }) => id === selectedId);
+    const zone = mapZones.find(({ id }) => id === selectedId);
     if (zone && viewRef.current !== "streets") {
       // Move only if the area is out of sight or under the details card, so that
       // most clicks leave the map still.
@@ -378,7 +379,7 @@ export function AreaMap({
         <div
           ref={container}
           role="region"
-          aria-label={`Map of Irvine ${view === "streets" ? "streets" : "neighborhoods"}. The list has the same choices.`}
+          aria-label={`Map of Irvine ${view === "streets" ? "streets" : "neighborhoods"} and nearby areas. The list has the same choices.`}
           className="size-full"
         />
         {!map && (

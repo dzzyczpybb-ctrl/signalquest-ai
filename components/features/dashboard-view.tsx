@@ -29,7 +29,7 @@ import {
 } from "@/lib/format";
 import { periodText } from "@/lib/labels";
 import { coverageOf, type ZoneCoverage } from "@/lib/map/coverage";
-import { irvine } from "@/lib/map/irvine";
+import { mapZones } from "@/lib/map/zones";
 import {
   MEASUREMENT_DAYS,
   activeExperiment,
@@ -194,7 +194,7 @@ function tasksFor(
     {
       icon: MapPinned,
       title: "Find your next area",
-      text: `${plural(untouched, "Irvine area")} not marketed yet`,
+      text: `${plural(untouched, "area")} not marketed yet`,
       href: "/neighborhoods",
     },
   ];
@@ -264,7 +264,7 @@ export function DashboardView() {
   const recent = completed.slice(0, 3);
   const points = runningTotal(completed);
 
-  const coverage = useMemo(() => coverageOf(state, irvine.zones), [state]);
+  const coverage = useMemo(() => coverageOf(state, mapZones), [state]);
   const statuses = useMemo(
     () =>
       Object.fromEntries(coverage.map(({ zone, status }) => [zone.id, status])),

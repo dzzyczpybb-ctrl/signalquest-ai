@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { DEFAULT_CONFIG } from "@/lib/engine";
 import { findIdea } from "@/lib/ideas/catalog";
-import { isMapZone } from "@/lib/map/irvine";
+import { isMapZone } from "@/lib/map/zones";
 import { isStreet } from "@/lib/map/street-ids";
 import { MOST_AT_ONCE } from "./account-store";
 import type { WorkspaceAction } from "./reducer";

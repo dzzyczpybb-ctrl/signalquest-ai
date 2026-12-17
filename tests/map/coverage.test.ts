@@ -4,6 +4,7 @@ import { lawnCareSeed } from "@/lib/demo/lawn-care";
 import { trashCanSeed } from "@/lib/demo/trash-can";
 import { chooseZone, coverageOf } from "@/lib/map/coverage";
 import { irvine } from "@/lib/map/irvine";
+import { isMapZone, mapPlace, mapZones, nearby } from "@/lib/map/zones";
 import { changeSchema } from "@/lib/workspace/changes";
 import { workspaceReducer } from "@/lib/workspace/reducer";
 import {
@@ -74,8 +75,26 @@ describe("the Irvine map", () => {
       readFileSync("public/map/irvine-zones.geojson", "utf8"),
     ) as { features: { properties: { id: string } }[] };
     expect(drawn.features.map(({ properties }) => properties.id)).toEqual(
-      zones.map(({ id }) => id),
+      mapZones.map(({ id }) => id),
     );
+  });
+});
+
+describe("areas outside Irvine", () => {
+  it("adds Greenwood in Tustin, apart from Irvine's own areas", () => {
+    expect(nearby.city).toBe("Tustin");
+    expect(nearby.zones.map(({ id, name }) => [id, name])).toEqual([
+      ["tustin-ca-greenwood", "Greenwood (Tustin)"],
+    ]);
+    expect(mapZones).toHaveLength(irvine.zones.length + nearby.zones.length);
+    expect(new Set(mapZones.map(({ id }) => id)).size).toBe(mapZones.length);
+    expect(mapPlace).toBe("Irvine, plus 1 Tustin area");
+  });
+
+  it("lets an account link to them, and nothing made up", () => {
+    expect(isMapZone("tustin-ca-greenwood")).toBe(true);
+    expect(isMapZone("irvine-ca-woodbridge")).toBe(true);
+    expect(isMapZone("tustin-ca-somewhere")).toBe(false);
   });
 });
 
