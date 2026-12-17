@@ -27,6 +27,10 @@ After a yes:
 
 ## Phase 4: so far
 
+### Printable test plan (2026-12-16)
+
+Decision T44, on branch `print-plan`. "Print this plan" on a planned or running test prints one page with the steps, the promo code, the dates, the break-even goal and a 30-day tally. Checks: `npm test` 329 passed (2 new, for the dates), lint and types clean, `npm run test:e2e` 96 passed. A browser test plans a test, presses the button in dark mode, and checks that only the sheet prints, in light ink, with the promo code, the data label and 30 tally rows. Looked at by eye: the sheet fits one letter page; the button fits a 375px phone in dark mode with no sideways scroll.
+
 ### Mentor's changes to the calculation rules (2026-12-16)
 
 Decisions C1, C5, C6, C9, C10, C13, C17, C18 and T43; rules version 1.1.0, merged into `main` with the founder's yes on 2026-12-16. The founder answered "yes you do what best" to all five changes.

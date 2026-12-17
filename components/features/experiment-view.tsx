@@ -1,6 +1,6 @@
 "use client";
 
-import { TrendingDown, TrendingUp } from "lucide-react";
+import { Printer, TrendingDown, TrendingUp } from "lucide-react";
 import { useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
@@ -30,6 +30,7 @@ import type { Experiment } from "@/lib/workspace/types";
 import { AiWording } from "./ai-wording";
 import { Projections, ShortTermDetails } from "./evaluation-details";
 import { StatusBadge, experimentTitle, netOutcome } from "./experiment-bits";
+import { PlanSheet } from "./plan-sheet";
 import { RangeBar, RangeLegend } from "./range-bar";
 
 function CancelButton({ experiment }: { experiment: Experiment }) {
@@ -268,95 +269,109 @@ export function ExperimentView({
   const { status, forecast, startDate, endDate, promoCode, channel } = experiment;
   const days = daysRun(startDate, endDate);
   const idea = findIdea(forecast.idea);
+  const isLive = status === "planned" || status === "running";
 
   return (
     <>
-      <PageHeader title={experimentTitle(experiment)} />
-      <div className="space-y-6">
-        <div className="flex flex-wrap items-center gap-3">
-          <StatusBadge status={status} />
-          <p className="text-muted">
-            {startDate === null
-              ? "Not started"
-              : endDate === null
-                ? `Started ${formatDate(startDate)}`
-                : `${formatDate(startDate)} to ${formatDate(endDate)}, ${plural(days!, "day")}`}
-          </p>
-        </div>
-
-        {status === "planned" && <StartCard experiment={experiment} />}
-        {status === "running" && <RunningCard experiment={experiment} />}
-        {status === "completed" && (
-          <>
-            {days !== null && days < MEASUREMENT_DAYS && (
-              <Alert tone="warning">
-                This ran for less than {MEASUREMENT_DAYS} days, so it may have
-                missed customers who signed up later.
-              </Alert>
-            )}
-            <OutcomeCard experiment={experiment} />
-          </>
-        )}
-        {status === "cancelled" && (
-          <Alert>
-            You cancelled this test, so it isn&apos;t used in any estimates.
-          </Alert>
-        )}
-
-        {idea && (status === "planned" || status === "running") && (
-          <Card labelledBy="how-title">
-            <SectionTitle id="how-title">How to run it</SectionTitle>
-            <ol className="mt-3 max-w-prose list-decimal space-y-1 pl-5">
-              {idea.steps.map((step) => (
-                <li key={step}>{step}</li>
-              ))}
-            </ol>
-          </Card>
-        )}
-
-        {canWrite && (status === "planned" || status === "running") && (
-          <AiWording
-            experiment={experiment}
-            businessName={state.business.name}
-            serviceType={state.business.serviceType}
-          />
-        )}
-
-        <Card labelledBy="measure-title">
-          <SectionTitle id="measure-title">How to measure it</SectionTitle>
-          <p className="mt-1 max-w-prose text-muted">
-            {idea
-              ? idea.measure
-              : "Ask every new customer for this code, or ask how they heard about you."}{" "}
-            If you can&apos;t tell which customers came from this test, we
-            won&apos;t learn from it.
-          </p>
-          <p className="mt-3">
-            Promo code{" "}
-            <strong className="rounded-button bg-signal-soft px-3 py-1 text-section tracking-wide text-signal">
-              {promoCode}
-            </strong>
-          </p>
-        </Card>
-
-        <Card labelledBy="forecast-title">
-          <SectionTitle id="forecast-title">Saved forecast</SectionTitle>
-          <p className="mt-1 max-w-prose text-muted">
-            Locked when you saved the plan, so you can compare it fairly later.{" "}
-            {formatCents(forecast.marketingSpendCents)} marketing and{" "}
-            {formatCents(forecast.extraCostsCents)} extra costs
-            {channel !== "digital_ad" &&
-              `, reaching ${formatNumber(forecast.plannedExposure)}`}
-            .
-          </p>
-          <div className="mt-4 grid gap-6 lg:grid-cols-2">
-            <ShortTermDetails evaluation={forecast.evaluation} />
-            <Projections
-              evaluation={forecast.evaluation}
-              retentionMonths={retentionOf(forecast.economics)}
-            />
+      {isLive && <PlanSheet experiment={experiment} idea={idea} />}
+      <div className={isLive ? "print:hidden" : undefined}>
+        <PageHeader
+          title={experimentTitle(experiment)}
+          action={
+            isLive && (
+              <Button variant="secondary" onClick={() => window.print()}>
+                <Printer aria-hidden className="size-4" />
+                Print this plan
+              </Button>
+            )
+          }
+        />
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center gap-3">
+            <StatusBadge status={status} />
+            <p className="text-muted">
+              {startDate === null
+                ? "Not started"
+                : endDate === null
+                  ? `Started ${formatDate(startDate)}`
+                  : `${formatDate(startDate)} to ${formatDate(endDate)}, ${plural(days!, "day")}`}
+            </p>
           </div>
-        </Card>
+
+          {status === "planned" && <StartCard experiment={experiment} />}
+          {status === "running" && <RunningCard experiment={experiment} />}
+          {status === "completed" && (
+            <>
+              {days !== null && days < MEASUREMENT_DAYS && (
+                <Alert tone="warning">
+                  This ran for less than {MEASUREMENT_DAYS} days, so it may have
+                  missed customers who signed up later.
+                </Alert>
+              )}
+              <OutcomeCard experiment={experiment} />
+            </>
+          )}
+          {status === "cancelled" && (
+            <Alert>
+              You cancelled this test, so it isn&apos;t used in any estimates.
+            </Alert>
+          )}
+
+          {idea && (status === "planned" || status === "running") && (
+            <Card labelledBy="how-title">
+              <SectionTitle id="how-title">How to run it</SectionTitle>
+              <ol className="mt-3 max-w-prose list-decimal space-y-1 pl-5">
+                {idea.steps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+            </Card>
+          )}
+
+          {canWrite && (status === "planned" || status === "running") && (
+            <AiWording
+              experiment={experiment}
+              businessName={state.business.name}
+              serviceType={state.business.serviceType}
+            />
+          )}
+
+          <Card labelledBy="measure-title">
+            <SectionTitle id="measure-title">How to measure it</SectionTitle>
+            <p className="mt-1 max-w-prose text-muted">
+              {idea
+                ? idea.measure
+                : "Ask every new customer for this code, or ask how they heard about you."}{" "}
+              If you can&apos;t tell which customers came from this test, we
+              won&apos;t learn from it.
+            </p>
+            <p className="mt-3">
+              Promo code{" "}
+              <strong className="rounded-button bg-signal-soft px-3 py-1 text-section tracking-wide text-signal">
+                {promoCode}
+              </strong>
+            </p>
+          </Card>
+
+          <Card labelledBy="forecast-title">
+            <SectionTitle id="forecast-title">Saved forecast</SectionTitle>
+            <p className="mt-1 max-w-prose text-muted">
+              Locked when you saved the plan, so you can compare it fairly later.{" "}
+              {formatCents(forecast.marketingSpendCents)} marketing and{" "}
+              {formatCents(forecast.extraCostsCents)} extra costs
+              {channel !== "digital_ad" &&
+                `, reaching ${formatNumber(forecast.plannedExposure)}`}
+              .
+            </p>
+            <div className="mt-4 grid gap-6 lg:grid-cols-2">
+              <ShortTermDetails evaluation={forecast.evaluation} />
+              <Projections
+                evaluation={forecast.evaluation}
+                retentionMonths={retentionOf(forecast.economics)}
+              />
+            </div>
+          </Card>
+        </div>
       </div>
     </>
   );

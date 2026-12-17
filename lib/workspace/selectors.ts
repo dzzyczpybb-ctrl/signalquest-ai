@@ -37,6 +37,16 @@ export function daysRun(
   return (Date.parse(endDate) - Date.parse(startDate)) / DAY_MS + 1;
 }
 
+/** The date `days` days after an ISO date, as YYYY-MM-DD. */
+export function addDays(isoDate: string, days: number): string {
+  return new Date(Date.parse(isoDate) + days * DAY_MS).toISOString().slice(0, 10);
+}
+
+/** The last day of the measurement period, counting the start as day 1. */
+export function lastMeasuredDay(startDate: string): string {
+  return addDays(startDate, MEASUREMENT_DAYS - 1);
+}
+
 /** Digital ads are measured by dollars spent, the others by people reached. */
 function exposureFor(
   channel: Channel,

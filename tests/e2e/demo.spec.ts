@@ -42,7 +42,34 @@ test("a test can be set up one step at a time", async ({ inside }) => {
   ).toBeVisible();
   await expect(inside.getByRole("heading", { name: "How to run it" })).toBeVisible();
   await inside.reload();
-  await expect(inside.getByText("Print the promo code on every flyer")).toBeVisible();
+  // The printed plan repeats this, hidden on screen.
+  await expect(
+    inside.getByText("Print the promo code on every flyer").filter({ visible: true }),
+  ).toBeVisible();
+
+  // A one-page plan to carry, shown only on paper, always light.
+  await inside.evaluate(() => {
+    localStorage.setItem("signalquest-look", "dark");
+    window.print = () => document.documentElement.setAttribute("data-printed", "");
+  });
+  await inside.getByRole("button", { name: "Print this plan" }).click();
+  await expect(inside.locator("html")).toHaveAttribute("data-printed");
+  const sheet = inside.getByRole("article", { name: "Printable plan" });
+  await expect(sheet).toBeHidden();
+  await inside.emulateMedia({ media: "print" });
+  await expect(sheet).toBeVisible();
+  await expect(inside.getByRole("heading", { name: "How to run it" })).toBeHidden();
+  await expect(inside.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+  await expect(sheet.getByText("Reach 500 homes.")).toBeVisible();
+  await expect(sheet.getByText(/^WOODB-[A-Z0-9]{3}$/)).toBeVisible();
+  await expect(sheet.getByText("Finish on day 30")).toBeVisible();
+  await expect(sheet.getByText(/placeholder assumptions, not results/)).toBeVisible();
+  await expect(sheet.getByRole("row")).toHaveCount(31);
+  const ink = await sheet
+    .getByRole("heading", { level: 1 })
+    .evaluate((heading) => getComputedStyle(heading).color);
+  expect(ink).toBe("rgb(16, 19, 26)");
+  await inside.emulateMedia({ media: "screen" });
 });
 
 test("a day is logged with big buttons, and finishing takes three questions", async ({
