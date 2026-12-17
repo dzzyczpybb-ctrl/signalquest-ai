@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-16
 
-**Now:** Phase 4 is in progress. Everything so far is on `main`: the Irvine map, security work, new look, clickable streets, the step-by-step test setup and easier logging (simpler-app parts 1 and 2), the side-by-side comparison, the security audit, and the AI helper pieces 1 to 3 (plain-words explanation, flyer wording, ideas from the web; local model, on only with `npm run dev`; web search needs `TAVILY_API_KEY`). The founder merged `guided-setup` and then `ai-helper` into `main` on 2026-12-14, and `real-accounts-guided` on 2026-12-15, and `idea-lookup` on 2026-12-16. The founder merged `mentor-changes` (the mentor's changes, rules 1.1.0) into `main` on 2026-12-16. Nothing is online. The code is backed up to a private GitHub repository (since 2026-12-15); after each commit, run `git push origin --all`.
+**Now:** Phase 4 is in progress. Everything so far is on `main`: the Irvine map, security work, new look, clickable streets, the step-by-step test setup and easier logging (simpler-app parts 1 and 2), the side-by-side comparison, the security audit, and the AI helper pieces 1 to 3 (plain-words explanation, flyer wording, ideas from the web; local model, on only with `npm run dev`; web search needs `TAVILY_API_KEY`). The founder merged `guided-setup` and then `ai-helper` into `main` on 2026-12-14, and `real-accounts-guided` on 2026-12-15, and `idea-lookup` on 2026-12-16. The founder merged `mentor-changes` (the mentor's changes, rules 1.1.0) and `print-plan` (a printable plan for each test) into `main` on 2026-12-16. Nothing is online. The code is backed up to a private GitHub repository (since 2026-12-15); after each commit, run `git push origin --all`.
 
 **Simpler app plan, approved by the founder on 2026-12-14 one part at a time:**
 1. Start a test one step at a time, with more marketing ideas and "Plan it for me". **Done, in the demos and real accounts** (accounts from 2026-12-15, merged into `main`).
@@ -29,7 +29,7 @@ After a yes:
 
 ### Printable test plan (2026-12-16)
 
-Decision T44, on branch `print-plan`. "Print this plan" on a planned or running test prints one page with the steps, the promo code, the dates, the break-even goal and a 30-day tally. Checks: `npm test` 329 passed (2 new, for the dates), lint and types clean, `npm run test:e2e` 96 passed. A browser test plans a test, presses the button in dark mode, and checks that only the sheet prints, in light ink, with the promo code, the data label and 30 tally rows. Looked at by eye: the sheet fits one letter page; the button fits a 375px phone in dark mode with no sideways scroll.
+Decision T44, merged into `main` with the founder's yes on 2026-12-16. "Print this plan" on a planned or running test prints one page with the steps, the promo code, the dates, the break-even goal and a 30-day tally. Checks: `npm test` 329 passed (2 new, for the dates), lint and types clean, `npm run test:e2e` 96 passed. A browser test plans a test, presses the button in dark mode, and checks that only the sheet prints, in light ink, with the promo code, the data label and 30 tally rows. Looked at by eye: the sheet fits one letter page; the button fits a 375px phone in dark mode with no sideways scroll.
 
 ### Mentor's changes to the calculation rules (2026-12-16)
 
