@@ -32,7 +32,7 @@ After a yes:
 
 ### Safety check and fixes (2026-12-16)
 - The founder asked for a deep check against being sued or hacked. Findings and sources are in `DECISIONS.md` ("Safety check before going online"). Not legal advice: a lawyer should look before any public launch.
-- Fixes on branch `safety-fixes`, **not merged yet**:
+- Fixes from branch `safety-fixes`, merged into `main` by the founder on 2026-12-16:
   - The bin-flyer idea no longer suggests stickers (bins usually belong to the trash company) and says to check city and HOA rules and skip "No soliciting" homes. New tip: "Check local rules before going door to door".
   - The referral and customer-post ideas say rewarded posts should mention the reward, and never to pay for good reviews. New tip: "Say when there's a reward", with two FTC sources.
   - New page `/terms` (Terms and privacy): estimates, the owner decides, what is kept, who handles it, no tracking, how to delete, not for children. Linked from the public footer, sign-up and Settings. Change its date when it changes.
