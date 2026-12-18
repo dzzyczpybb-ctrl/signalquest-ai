@@ -35,8 +35,8 @@ After a yes:
 ## Phase 4: so far
 
 ### Polish and presentation (2026-12-17)
-- Branch `polish` (T54): a live risk slider on the home page, "See how it works" instead of the closed sign-up button, a "What you get along the way" section, the name beside the logo on phones, and next steps on the dashboard's empty card. All tests pass (e2e 111 of 111). A 12-slide presentation is in Claude: https://claude.ai/artifact/H4AXpWCAehrGW987gm3UEj (private to the founder). Waiting for the founder's yes to merge and upload.
-- New logo on the same branch (T55): four neighborhood blocks, one filled. The presentation now has 14 slides, including how to open the site (code needed, sample accounts, free plans) and the website address.
+- Branch `polish` (T54): a live risk slider on the home page, "See how it works" instead of the closed sign-up button, a "What you get along the way" section, the name beside the logo on phones, and next steps on the dashboard's empty card. All tests pass (e2e 111 of 111). A 12-slide presentation is in Claude: https://claude.ai/artifact/H4AXpWCAehrGW987gm3UEj (private to the founder). Merged into `main` and online since 2026-12-17 (founder: "Merge and upload"), from a clean copy of commit `9b3bd5c` (223 files, no `.env*`); check:live passed all 35 checks.
+- New logo (T55, online with the polish): four neighborhood blocks, one filled. The presentation now has 14 slides, including how to open the site (code needed, sample accounts, free plans) and the website address.
 
 ### Flyer with a scan code (2026-12-17)
 - Live tests (flyers and referrals) get a "Flyer with a scan code" card: contact line, QR preview, scans so far, "Print the flyer". Scanning opens a small public page with the offer and adds 1 to that day's count; nobody's details are kept. Finished tests show "Flyer code scans" as "Not customers". Demos use a labeled sample page and made-up scans. Details in `DECISIONS.md` T52.
