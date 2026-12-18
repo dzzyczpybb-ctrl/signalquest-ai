@@ -1,6 +1,7 @@
 import { CityBlocksLazy } from "@/components/map/city-blocks-lazy";
+import { RiskExample } from "@/components/marketing/risk-example";
 import { ButtonLink } from "@/components/ui/button";
-import { Badge, SectionTitle, Stat } from "@/components/ui/display";
+import { Badge, SectionTitle } from "@/components/ui/display";
 import { irvine } from "@/lib/map/irvine";
 
 const STEPS = [
@@ -22,6 +23,25 @@ const STEPS = [
   },
 ];
 
+const TOOLS = [
+  {
+    title: "A street map of your areas",
+    text: "Mark the streets you've covered, so you can see what's left before you print more.",
+  },
+  {
+    title: "A plan you can print",
+    text: "Steps, the promo code and a 30-day tally sheet to fill in by hand on the route.",
+  },
+  {
+    title: "A flyer with a scan code",
+    text: "Neighbors scan it for your offer, and you see how many looked. Nobody's details are kept.",
+  },
+  {
+    title: "Results in plain words",
+    text: "What you expected next to what happened, and what that means for your next test.",
+  },
+];
+
 export default function LandingPage() {
   return (
     <>
@@ -37,8 +57,8 @@ export default function LandingPage() {
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <ButtonLink href="/demo">Explore the demo</ButtonLink>
-            <ButtonLink href="/signup" variant="secondary">
-              Create an account
+            <ButtonLink href="#how-title" variant="secondary">
+              See how it works
             </ButtonLink>
           </div>
           <p className="mt-3 text-sm text-muted">
@@ -67,19 +87,15 @@ export default function LandingPage() {
             See the risk before you spend
           </h2>
           <p className="mt-2 max-w-prose text-muted">
-            Say you try referrals in one area. If nobody signs up, you lose the
-            full $50, and you know that before you start.
+            Say you try referrals in one area, and each new customer is worth
+            $35 after the cost of the work. Move the slider to see what you
+            could make, and what you could lose, before you spend anything.
           </p>
         </div>
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4 lg:border-l lg:border-line lg:pl-8">
-          <Stat label="Total cost" value="$50" note="$40 marketing, $10 extra" />
-          <Stat label="Break-even" value="2 customers" />
-          <Stat label="If 3 sign up" value="$55" note="Estimate, after costs" />
-          <Stat label="If 1 signs up" value="−$15" note="Estimate, after costs" />
-        </dl>
+        <RiskExample />
       </section>
 
-      <section aria-labelledby="how-title" className="mt-16">
+      <section aria-labelledby="how-title" className="mt-16 scroll-mt-6">
         <SectionTitle id="how-title">Four steps, one test at a time</SectionTitle>
         <ol className="mt-6 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map(({ title, text }, index) => (
@@ -92,6 +108,23 @@ export default function LandingPage() {
             </li>
           ))}
         </ol>
+      </section>
+
+      <section aria-labelledby="tools-title" className="mt-16">
+        <SectionTitle id="tools-title">What you get along the way</SectionTitle>
+        <dl className="mt-6 grid gap-x-12 gap-y-6 border-t border-line pt-6 md:grid-cols-2">
+          {TOOLS.map(({ title, text }) => (
+            <div key={title}>
+              <dt className="font-semibold">{title}</dt>
+              <dd className="mt-1 max-w-prose text-muted">{text}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-8 max-w-prose text-sm text-muted">
+          Every number comes from fixed rules you can check. The AI helper only
+          explains results and drafts wording; it never changes a number or a
+          ranking, and you make the final call.
+        </p>
       </section>
     </>
   );

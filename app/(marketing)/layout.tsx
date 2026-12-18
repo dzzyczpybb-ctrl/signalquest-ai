@@ -12,7 +12,7 @@ export default function MarketingLayout({ children }: LayoutProps<"/">) {
             href="/"
             className="flex min-h-11 items-center rounded-button"
           >
-            <Logo compact />
+            <Logo />
           </Link>
           <div className="flex items-center gap-2">
             <ButtonLink href="/login" variant="secondary">

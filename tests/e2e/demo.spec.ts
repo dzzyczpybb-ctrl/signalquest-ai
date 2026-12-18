@@ -378,3 +378,15 @@ test("a demo flyer prints with its scan code, and its scans are made up", async 
   await expect(flyer.getByRole("img", { name: /scan code/i })).toBeVisible();
   await expect(flyer.getByText("Or mention this code when you book:")).toBeVisible();
 });
+
+test("the home page example shows what you could make or lose", async ({ inside }) => {
+  await inside.goto("/");
+  await expect(inside.getByText("You'd make $55")).toBeVisible();
+  const slider = inside.getByRole("slider", { name: "Say this many sign up" });
+  await slider.fill("0");
+  await expect(inside.getByText("You'd lose $50")).toBeVisible();
+  await slider.fill("2");
+  await expect(inside.getByText("You'd make $20")).toBeVisible();
+  await inside.getByRole("link", { name: "See how it works" }).click();
+  await expect(inside.getByRole("heading", { name: "Four steps, one test at a time" })).toBeInViewport();
+});

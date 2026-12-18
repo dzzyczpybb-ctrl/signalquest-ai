@@ -60,6 +60,8 @@ interface Focus {
   action: string;
   href: string;
   second?: { action: string; href: string };
+  /** How it goes from here, for an owner with nothing planned yet. */
+  steps?: string[];
 }
 
 function runningFocus(active: Experiment, progress: TestProgress): Focus {
@@ -143,6 +145,11 @@ function focusFor(
     action: "Start a test",
     href: "/start",
     second: { action: "Compare ideas yourself", href: "/lab" },
+    steps: [
+      "Pick an idea and an area. We fill in a starting point.",
+      "See what it could make, and the most you could lose.",
+      "Run it for 30 days and log new customers as they come.",
+    ],
   };
 }
 
@@ -328,6 +335,21 @@ export function DashboardView() {
           </div>
           {active && progress && (
             <ProgressBars experiment={active} progress={progress} />
+          )}
+          {focus.steps && (
+            <ol className="space-y-3 border-t border-line pt-5">
+              {focus.steps.map((step, index) => (
+                <li key={step} className="flex gap-3">
+                  <span
+                    aria-hidden
+                    className="flex size-6 shrink-0 items-center justify-center rounded-full bg-signal-soft text-sm font-semibold text-signal tabular-nums"
+                  >
+                    {index + 1}
+                  </span>
+                  <span className="text-muted">{step}</span>
+                </li>
+              ))}
+            </ol>
           )}
           <div className="mt-auto flex flex-wrap gap-3">
             <ButtonLink href={`${basePath}${focus.href}`}>
