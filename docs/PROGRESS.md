@@ -34,6 +34,9 @@ After a yes:
 
 ## Phase 4: so far
 
+### Polish and presentation (2026-12-17)
+- Branch `polish` (T54): a live risk slider on the home page, "See how it works" instead of the closed sign-up button, a "What you get along the way" section, the name beside the logo on phones, and next steps on the dashboard's empty card. All tests pass (e2e 111 of 111). A 12-slide presentation is in Claude: https://claude.ai/artifact/H4AXpWCAehrGW987gm3UEj (private to the founder). Waiting for the founder's yes to merge and upload.
+
 ### Flyer with a scan code (2026-12-17)
 - Live tests (flyers and referrals) get a "Flyer with a scan code" card: contact line, QR preview, scans so far, "Print the flyer". Scanning opens a small public page with the offer and adds 1 to that day's count; nobody's details are kept. Finished tests show "Flyer code scans" as "Not customers". Demos use a labeled sample page and made-up scans. Details in `DECISIONS.md` T52.
 
